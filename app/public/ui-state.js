@@ -56,7 +56,7 @@ export function applyMessage(state, m) {
 export function controlAllowed(connection, tele, kind, pending = false) {
   if (!connection.ready || (pending && kind !== 'stopPump')) return false;
   if (['ledR', 'ledG'].includes(kind) && tele?.auto) return false;
-  if (kind === 'start') return tele?.pump?.st === 'DUNG' && !(tele.pump.cool > 0) && tele.code === 0;
+  if (kind === 'start' || kind === 'startHold') return tele?.pump?.st === 'DUNG' && !(tele.pump.cool > 0) && tele.code === 0;
   if (kind === 'stopPump') return tele?.pump?.st === 'CHAY';
   return true;
 }

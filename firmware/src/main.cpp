@@ -232,7 +232,8 @@ int pst = ST_STOP;
 int duty = 60;
 uint32_t runLimit = RUN_LIMIT_S, cooldown = COOLDOWN_S, kickMs = KICK_MS;
 unsigned long stSince = 0, coolUntil = 0, kickUntil = 0;
-int cmdReq = 0, outDuty = -1;
+int cmdReq = 0, outDuty = -1;   // cmdReq: 1 = chay theo gio, 2 = dung, 3 = chay lien tuc (khong tu dung)
+bool holdRun = false;            // true khi dang chay lien tuc: bo qua gioi han runLimit
 char badCmd[48] = "";
 char stMsg[110] = "Khoi dong: tai tat (DUNG)";
 
@@ -260,6 +261,7 @@ void setPumpState(int s, const char *fmt, ...) {
   snprintf(stMsg, sizeof(stMsg), "%s -> %s: %s", ST_NAME[pst], ST_NAME[s], why);
   logEvent(s == ST_FAULT ? 'E' : 'I', "FSM %s", stMsg);
   pst = s;
+  if (s != ST_RUN) holdRun = false;
   stSince = millis();
 }
 
@@ -282,7 +284,7 @@ void updatePumpFSM() {
     if (runBad) { setPumpState(ST_FAULT, "lenh sai '%s'", badCmd); badCmd[0] = 0; }
     else setPumpState(ST_FAULT, "%s", sensTxt);
     cmdReq = 0;
-  } else if (pst == ST_RUN && now - stSince >= runLimit * 1000UL) {
+  } else if (pst == ST_RUN && !holdRun && now - stSince >= runLimit * 1000UL) {
     coolUntil = now + cooldown * 1000UL;
     setPumpState(ST_STOP, "het gio %lus, nghi %lus", runLimit, cooldown);
   } else if (pst == ST_FAULT && sensOk && now - stSince >= FAULT_HOLD_MS) {
@@ -294,13 +296,14 @@ void updatePumpFSM() {
   if (badCmd[0]) { rejectPump("lenh sai '%s'", badCmd); badCmd[0] = 0; cmdReq = 0; }
   if (cmdReq == 2) {
     if (pst == ST_RUN) setPumpState(ST_STOP, "lenh dung");
-  } else if (cmdReq == 1) {
+  } else if (cmdReq == 1 || cmdReq == 3) {
     long coolLeft = (long)(coolUntil - now);
     if (safeLock) rejectPump("dang khoa an toan");
     else if (pst == ST_FAULT) rejectPump("dang LOI");
     else if (pst == ST_RUN) rejectPump("dang CHAY");
     else if (coolLeft > 0) rejectPump("dang nghi, con %lds", (coolLeft + 999) / 1000);
     else if (!sensOk) rejectPump("%s", sensTxt);
+    else if (cmdReq == 3) { setPumpState(ST_RUN, "lenh chay lien tuc, duty %d%%", duty); holdRun = true; }
     else setPumpState(ST_RUN, "lenh chay, duty %d%%, toi da %lus", duty, runLimit);
   }
   cmdReq = 0;
@@ -366,6 +369,7 @@ void ctrlFrom(CmdArgs &a, bool skipSet) {
     long x;
     if (skipSet && isSetKey(k)) continue;
     if (k == "cmd" && v == "start") cmdReq = 1;
+    else if (k == "cmd" && v == "start_hold") cmdReq = 3;
     else if (k == "cmd" && v == "stop") cmdReq = 2;
     else if (k == "duty" && parseNum(v, 1, 100, x)) duty = x;
     else if (k == "lim" && parseNum(v, 3, 300, x)) runLimit = x;
@@ -373,7 +377,7 @@ void ctrlFrom(CmdArgs &a, bool skipSet) {
     else if (bad.isEmpty()) bad = k + "=" + v;
   }
   if (bad.length()) {
-    if (cmdReq == 1) cmdReq = 0;
+    if (cmdReq == 1 || cmdReq == 3) cmdReq = 0;
     strlcpy(badCmd, bad.c_str(), sizeof(badCmd));
   }
   updatePumpFSM();
@@ -400,14 +404,14 @@ const char *seenStatus(const char *id) {
 }
 
 String telemetryJson(uint32_t seq) {
-  char buf[720];
+  char buf[780];
   unsigned long now = millis();
   long coolLeft = (long)(coolUntil - now);
   long leaseLeft = fanAuto && ledG ? (long)(fanLeaseUntil - now) / 1000 : 0;
   snprintf(buf, sizeof(buf),
     "{\"dev\":\"%s\",\"boot\":%u,\"seq\":%lu,\"up_ms\":%lu,\"valid\":%s,"
     "\"t\":%s,\"h\":%s,\"code\":%d,\"src\":\"%s\",\"ledR\":%d,\"ledG\":%d,\"ledArray\":%d,\"fanDuty\":%d,"
-    "\"auto\":%d,\"th\":%.1f,\"song\":%d,\"pump\":{\"st\":\"%s\",\"duty\":%d,\"out\":%d,\"lim\":%lu,\"cd\":%lu,\"el\":%lu,"
+    "\"auto\":%d,\"th\":%.1f,\"song\":%d,\"pump\":{\"st\":\"%s\",\"duty\":%d,\"out\":%d,\"lim\":%lu,\"cd\":%lu,\"el\":%lu,\"hold\":%d,"
     "\"cool\":%ld,\"msg\":\"%s\"},\"lock\":%d,\"fan\":{\"by\":\"%s\",\"lease\":%ld},"
     "\"buf\":{\"n\":%d,\"max\":%d,\"drop\":%lu,\"replay\":%lu},\"period\":%lu,\"rssi\":%d,\"up\":%lu,\"rx\":%lu}",
     MQTT_DEVICE, bootNo, seq, now, (sensCode == E_OK && !isnan(temperature)) ? "true" : "false",
@@ -415,7 +419,7 @@ String telemetryJson(uint32_t seq) {
     isnan(humidity) ? "null" : String(humidity, 0).c_str(),
     sensCode, !isnan(testTemp) ? "test" : simFault ? "sim_fault" : "sensor",
     ledR, ledG, ledArray, fanDuty, autoMode, tempThreshold, songId,
-    ST_NAME[pst], duty, outDuty, runLimit, cooldown, pst == ST_RUN ? (now - stSince) / 1000 : 0UL,
+    ST_NAME[pst], duty, outDuty, runLimit, cooldown, pst == ST_RUN ? (now - stSince) / 1000 : 0UL, holdRun ? 1 : 0,
     coolLeft > 0 ? (coolLeft + 999) / 1000 : 0L, stMsg, safeLock,
     fanAuto ? "auto" : "manual", leaseLeft > 0 ? leaseLeft : 0L,
     ringLen, BUF_N, bufDropped, bufReplayed, telePeriod / 1000, WiFi.RSSI(), now / 1000, mqttRx);

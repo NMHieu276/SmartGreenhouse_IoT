@@ -19,6 +19,8 @@ export function can(role, action) {
 
 export function actionFor(cmd) {
   const keys = Object.keys(cmd);
+  // Chạy liên tục bỏ qua giới hạn thời gian bảo vệ bơm nên chỉ quản trị được dùng.
+  if (cmd.cmd === 'start_hold') return 'configure';
   if (keys.length === 1 && keys[0] === 'lock') return Number(cmd.lock) ? 'control' : 'configure';
   return keys.length && keys.every((k) => CONTROL_KEYS.has(k)) ? 'control' : 'configure';
 }

@@ -36,6 +36,7 @@ export function normalizeEspState(raw, devName = 'esp32-http', seq = 1) {
       out: Number(fsm.out ?? (st === 'CHAY' ? (fsm.duty ?? 60) : 0)),
       lim: Number(fsm.lim ?? 15),
       cd: Number(fsm.cd ?? 10),
+      hold: Number(fsm.hold ?? 0),
       el: Math.floor(Number(fsm.el ?? 0) / (fsm.el > 1000 ? 1000 : 1)),
       cool: Math.ceil(Number(fsm.cool ?? 0) / (fsm.cool > 1000 ? 1000 : 1)),
       msg: fsm.msg || `HTTP ${raw?.ip || ''}`.trim(),

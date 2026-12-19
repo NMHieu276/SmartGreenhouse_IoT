@@ -43,6 +43,7 @@ function setState(p, why) {
   s.msg = `${ST[s.pst]} -> ${ST[p]}: ${why}`;
   event(p === 2 ? 'E' : 'I', `FSM ${s.msg}`);
   s.pst = p;
+  if (p !== 1) s.hold = false;
   s.since = Date.now();
 }
 
@@ -76,7 +77,7 @@ function telemetry() {
     s.ledG = s.ledR ? 0 : 1;
     s.fanDuty = s.ledG ? 80 : 0;
   }
-  if (s.pst === 1 && now - s.since >= s.lim * 1000) {
+  if (s.pst === 1 && !s.hold && now - s.since >= s.lim * 1000) {
     s.coolUntil = now + s.cd * 1000;
     setState(0, `het gio ${s.lim}s, nghi ${s.cd}s`);
   }
@@ -101,6 +102,7 @@ function telemetry() {
     pump: {
       st: ST[s.pst], duty: s.duty, out: s.pst === 1 ? s.duty : 0, lim: s.lim, cd: s.cd,
       el: s.pst === 1 ? Math.floor((now - s.since) / 1000) : 0,
+      hold: s.hold ? 1 : 0,
       cool: Math.max(0, Math.ceil((s.coolUntil - now) / 1000)),
       msg: s.msg,
     },
@@ -179,7 +181,8 @@ function apply(c, isAuto) {
       timer = setInterval(telemetry, s.period * 1000);
     } else R('period phai 1-60 s');
   }
-  const start = c.cmd === 'start' || c.pump === 1;
+  const hold = c.cmd === 'start_hold';
+  const start = c.cmd === 'start' || hold || c.pump === 1;
   const stop = c.cmd === 'stop' || c.pump === 0;
   if (stop && s.pst === 1) setState(0, 'lenh dung');
   if (start) {
@@ -189,7 +192,10 @@ function apply(c, isAuto) {
       : s.pst === 2 ? 'dang LOI'
       : left > 0 ? `dang nghi, con ${left}s` : '';
     if (why) { event('W', `Giu ${ST[s.pst]}, tu choi: ${why}`); R(why); }
-    else setState(1, `lenh chay, duty ${s.duty}%, toi da ${s.lim}s`);
+    else {
+      setState(1, hold ? `lenh chay lien tuc, duty ${s.duty}%` : `lenh chay, duty ${s.duty}%, toi da ${s.lim}s`);
+      s.hold = hold;
+    }
   }
   if ('outage' in c) {
     const n = +c.outage;

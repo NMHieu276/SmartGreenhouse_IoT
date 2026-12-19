@@ -366,7 +366,8 @@ function renderVisuals(x, c, p, fanDuty) {
   const bar = $('#pBar');
   const wrap = bar.parentElement;
   wrap.className = 'progress' + (p.st === 'LOI' ? ' bad' : !run && p.cool > 0 ? ' cool' : '');
-  bar.style.width = run && p.lim ? pct(p.el, 0, p.lim) + '%'
+  bar.style.width = run && p.hold ? '100%'
+    : run && p.lim ? pct(p.el, 0, p.lim) + '%'
     : p.st === 'LOI' ? '100%'
     : p.cool > 0 && p.cd ? pct(p.cd - p.cool, 0, p.cd) + '%' : '0%';
   $('#mPump').dataset.state = !x ? 'none' : p.st === 'LOI' ? 'bad' : run ? 'run' : p.cool > 0 ? 'warn' : 'ok';
@@ -426,7 +427,7 @@ function render() {
   $('#freshness').textContent = !c.at ? 'Chưa có dữ liệu' : c.age < 60000 ? `${Math.floor(c.age / 1000)} giây trước` : `${Math.floor(c.age / 60000)} phút trước`;
 
   $('#pumpMetric').textContent = PUMP_NAMES[p.st] || '--';
-  $('#pumpMetricInfo').textContent = !x ? 'Chờ trạng thái' : p.st === 'CHAY' ? `PWM ${display(p.out)}% · chạy ${p.el}/${p.lim} giây` : p.st === 'LOI' ? 'Bơm bị khóa do lỗi' : p.cool > 0 ? `Đang nghỉ bảo vệ, còn ${p.cool} giây` : 'Sẵn sàng · tự dừng theo giới hạn thời gian';
+  $('#pumpMetricInfo').textContent = !x ? 'Chờ trạng thái' : p.st === 'CHAY' ? (p.hold ? `PWM ${display(p.out)}% · chạy liên tục ${p.el} giây` : `PWM ${display(p.out)}% · chạy ${p.el}/${p.lim} giây`) : p.st === 'LOI' ? 'Bơm bị khóa do lỗi' : p.cool > 0 ? `Đang nghỉ bảo vệ, còn ${p.cool} giây` : `Sẵn sàng · chạy ${p.lim ?? 15} giây hoặc chạy liên tục`;
 
   const fanDuty = x?.fanDuty ?? 0;
   $('#fanMetric').textContent = !x ? '--' : fanDuty > 0 ? `${fanDuty}%` : 'Đang tắt';
@@ -435,14 +436,15 @@ function render() {
 
   $('#pst').textContent = PUMP_NAMES[p.st] || 'Chưa có dữ liệu';
   $('#pst').className = 'st ' + (p.st || '');
-  $('#pinfo').textContent = p.st === 'CHAY' ? `${display(p.el)} / ${display(p.lim)} giây` : p.cool > 0 ? `Nghỉ ${p.cool}s` : '';
+  $('#pStart').textContent = `Chạy ${p.lim ?? 15} giây`;
+  $('#pinfo').textContent = p.st === 'CHAY' ? (p.hold ? `${display(p.el)} giây · liên tục` : `${display(p.el)} / ${display(p.lim)} giây`) : p.cool > 0 ? `Nghỉ ${p.cool}s` : '';
   $('#pmsg').textContent = p.msg || (x ? 'Thiết bị chưa báo trạng thái bơm.' : 'Chờ dữ liệu từ thiết bị.');
   $('#pumpHint').textContent = !c.ready
     ? 'Đã khóa điều khiển: cần kết nối trực tuyến.'
     : p.st === 'LOI' ? 'Bơm đang LỖI. Kiểm tra thông báo.'
     : p.cool > 0 ? 'Đang trong thời gian nghỉ bảo vệ bơm.'
-    : p.st === 'CHAY' ? 'Bơm đang chạy.'
-    : x?.code ? 'Cần khắc phục lỗi cảm biến trước khi bơm.' : 'Bơm tự dừng theo thời gian tối đa.';
+    : p.st === 'CHAY' ? (p.hold ? 'Bơm chạy liên tục, bấm Dừng bơm để tắt.' : 'Bơm đang chạy.')
+    : x?.code ? 'Cần khắc phục lỗi cảm biến trước khi bơm.' : 'Chạy theo giờ tự dừng; chạy liên tục chỉ quản trị dùng được.';
 
   $('#autoHint').textContent = x?.auto ? 'Tự động ESP32 ĐANG BẬT: LED đỏ/xanh do ESP32 quản lý' : 'LED đỏ · LED xanh · Dải LED chiếu sáng';
 
@@ -655,6 +657,9 @@ for (const b of document.querySelectorAll('[data-fan]')) {
   b.onclick = () => send({ fanDuty: +b.dataset.fan }, 'fanDuty');
 }
 $('#pStart').onclick = () => send({ cmd: 'start' }, 'start');
+$('#pStartHold').onclick = () => {
+  if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm (không tự dừng sau thời gian tối đa). Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
+};
 $('#pStop').onclick = () => send({ cmd: 'stop' }, 'stopPump');
 $('#thSet').onclick = () => { if (numbersValid([['th', 0, 50, false]])) send({ th: +$('#th').value }, '', ['th']); };
 $('#cfgSet').onclick = () => {

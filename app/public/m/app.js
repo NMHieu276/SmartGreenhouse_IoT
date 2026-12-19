@@ -224,6 +224,9 @@ async function resend(id) {
 const isRun = () => view().tele?.pump?.st === 'CHAY';
 const fanOn = () => (view().tele?.fanDuty ?? 0) > 0;
 $('#pStart').onclick = () => send({ cmd: 'start' }, 'start');
+$('#pStartHold').onclick = () => {
+  if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm. Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
+};
 $('#pStop').onclick = () => send({ cmd: 'stop' }, 'stopPump');
 $('#qPump').onclick = () => (isRun() ? send({ cmd: 'stop' }, 'stopPump') : send({ cmd: 'start' }, 'start'));
 $('#qFan').onclick = () => send({ fanDuty: fanOn() ? 0 : 80 }, 'fanDuty');
@@ -355,8 +358,8 @@ function render() {
   // bơm / quạt (thẻ nhỏ trên Tổng quan + tab Điều khiển)
   const run = p.st === 'CHAY';
   const pumpState = !x ? 'none' : p.st === 'LOI' ? 'bad' : run ? 'run' : p.cool > 0 ? 'warn' : 'ok';
-  const pumpBar = run && p.lim ? pct(p.el, 0, p.lim) : p.st === 'LOI' ? 100 : p.cool > 0 && p.cd ? pct(p.cd - p.cool, 0, p.cd) : 0;
-  const pumpInfo = !x ? 'Chờ trạng thái' : run ? `PWM ${p.out}% · chạy ${p.el}/${p.lim} giây` : p.st === 'LOI' ? 'Bơm bị khóa do lỗi' : p.cool > 0 ? `Nghỉ bảo vệ, còn ${p.cool} giây` : 'Sẵn sàng';
+  const pumpBar = run && p.hold ? 100 : run && p.lim ? pct(p.el, 0, p.lim) : p.st === 'LOI' ? 100 : p.cool > 0 && p.cd ? pct(p.cd - p.cool, 0, p.cd) : 0;
+  const pumpInfo = !x ? 'Chờ trạng thái' : run ? (p.hold ? `PWM ${p.out}% · chạy liên tục ${p.el} giây` : `PWM ${p.out}% · chạy ${p.el}/${p.lim} giây`) : p.st === 'LOI' ? 'Bơm bị khóa do lỗi' : p.cool > 0 ? `Nghỉ bảo vệ, còn ${p.cool} giây` : 'Sẵn sàng';
   const barCls = 'progress' + (p.st === 'LOI' ? ' bad' : !run && p.cool > 0 ? ' warn' : '');
   $('#cPump').dataset.state = pumpState;
   $('#pumpName').textContent = PUMP_NAMES[p.st] || '--';
@@ -397,6 +400,8 @@ function render() {
   // điều khiển: quyền + trạng thái cho phép
   const ok = (kind, need = 'control') => !!can[need] && controlAllowed(c, x, kind, pending > 0);
   setDisabled($('#pStart'), !ok('start'));
+  $('#pStart').textContent = `Chạy ${p?.lim ?? 15} giây`;
+  setDisabled($('#pStartHold'), !ok('startHold', 'configure'));
   setDisabled($('#pStop'), !ok('stopPump'));
   $('#qPump').textContent = run ? 'Dừng bơm' : 'Tưới nước';
   setDisabled($('#qPump'), run ? !ok('stopPump') : !ok('start'));

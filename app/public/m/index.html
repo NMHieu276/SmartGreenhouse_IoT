@@ -123,10 +123,11 @@
         <div class="state-row"><b id="cPumpName">--</b><span id="cPumpInfo" class="hint"></span></div>
         <div class="progress"><span id="cpBar"></span></div>
         <div class="two">
-          <button class="btn primary big" id="pStart" data-need="control" disabled>Chạy bơm</button>
+          <button class="btn primary big" id="pStart" data-need="control" disabled>Chạy 15 giây</button>
           <button class="btn danger big" id="pStop" data-need="control" disabled>Dừng bơm</button>
         </div>
-        <p class="hint">Bơm tự dừng theo thời gian tối đa; có nghỉ bảo vệ giữa hai lần chạy.</p>
+        <button class="btn big" id="pStartHold" data-need="configure" disabled style="margin-top:8px;width:100%">Chạy liên tục (quản trị)</button>
+        <p class="hint">Chạy theo giờ thì tự dừng, có nghỉ bảo vệ giữa hai lần. Chạy liên tục chạy đến khi bấm Dừng bơm.</p>
       </article>
 
       <article class="card">
