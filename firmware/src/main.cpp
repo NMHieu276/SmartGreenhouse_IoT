@@ -177,15 +177,21 @@ int checkRange(int16_t t, int16_t h) {
   return (t < 0 || t > 500 || h < 0 || h > 1000) ? E_RANGE : E_OK;
 }
 
+int16_t rain10 = 0x7FFF;  // độ ướt YL-83 x10 (0..1000); 0x7FFF = chưa có (Uno cũ hoặc không nối)
+
 int readSensorRaw(int16_t &t, int16_t &h) {
   t = h = 0x7FFF;
+  rain10 = 0x7FFF;
   if (simFault) return E_DHT;
   // 1. Thử đọc qua Arduino Uno I2C (0x08) trước
-  if (Wire.requestFrom(UNO_I2C_ADDR, 4) == 4) {
-    uint8_t b[4];
-    for (int i = 0; i < 4; i++) b[i] = Wire.read();
+  int got = Wire.requestFrom(UNO_I2C_ADDR, 6);
+  if (got >= 4) {
+    uint8_t b[6] = {0, 0, 0xFF, 0xFF, 0x7F, 0xFF};
+    for (int i = 0; i < got && i < 6; i++) b[i] = Wire.read();
     t = (int16_t)(b[0] << 8 | b[1]);
     h = (int16_t)(b[2] << 8 | b[3]);
+    int16_t r = got >= 6 ? (int16_t)(b[4] << 8 | b[5]) : (int16_t)0x7FFF;
+    rain10 = (r >= 0 && r <= 1000) ? r : (int16_t)0x7FFF;
     if (t != 0x7FFF && h != 0x7FFF) return checkRange(t, h);
   }
   // 2. Dự phòng: đọc trực tiếp DHT11 trên PIN_DHT
@@ -404,14 +410,14 @@ const char *seenStatus(const char *id) {
 }
 
 String telemetryJson(uint32_t seq) {
-  char buf[780];
+  char buf[860];
   unsigned long now = millis();
   long coolLeft = (long)(coolUntil - now);
   long leaseLeft = fanAuto && ledG ? (long)(fanLeaseUntil - now) / 1000 : 0;
   snprintf(buf, sizeof(buf),
     "{\"dev\":\"%s\",\"boot\":%u,\"seq\":%lu,\"up_ms\":%lu,\"valid\":%s,"
     "\"t\":%s,\"h\":%s,\"code\":%d,\"src\":\"%s\",\"ledR\":%d,\"ledG\":%d,\"ledArray\":%d,\"fanDuty\":%d,"
-    "\"auto\":%d,\"th\":%.1f,\"song\":%d,\"pump\":{\"st\":\"%s\",\"duty\":%d,\"out\":%d,\"lim\":%lu,\"cd\":%lu,\"el\":%lu,\"hold\":%d,"
+    "\"auto\":%d,\"th\":%.1f,\"song\":%d,\"rain\":%s,\"pump\":{\"st\":\"%s\",\"duty\":%d,\"out\":%d,\"lim\":%lu,\"cd\":%lu,\"el\":%lu,\"hold\":%d,"
     "\"cool\":%ld,\"msg\":\"%s\"},\"lock\":%d,\"fan\":{\"by\":\"%s\",\"lease\":%ld},"
     "\"buf\":{\"n\":%d,\"max\":%d,\"drop\":%lu,\"replay\":%lu},\"period\":%lu,\"rssi\":%d,\"up\":%lu,\"rx\":%lu}",
     MQTT_DEVICE, bootNo, seq, now, (sensCode == E_OK && !isnan(temperature)) ? "true" : "false",
@@ -419,6 +425,7 @@ String telemetryJson(uint32_t seq) {
     isnan(humidity) ? "null" : String(humidity, 0).c_str(),
     sensCode, !isnan(testTemp) ? "test" : simFault ? "sim_fault" : "sensor",
     ledR, ledG, ledArray, fanDuty, autoMode, tempThreshold, songId,
+    rain10 == 0x7FFF ? "null" : String(rain10 / 10.0, 0).c_str(),
     ST_NAME[pst], duty, outDuty, runLimit, cooldown, pst == ST_RUN ? (now - stSince) / 1000 : 0UL, holdRun ? 1 : 0,
     coolLeft > 0 ? (coolLeft + 999) / 1000 : 0L, stMsg, safeLock,
     fanAuto ? "auto" : "manual", leaseLeft > 0 ? leaseLeft : 0L,
@@ -582,13 +589,18 @@ void updateTelemetryAndMqtt() {
 
 void updateLcd() {
   static unsigned long last = 0;
-  static char shown[17] = "";
+  static char shown0[17] = "", shown1[17] = "";
   if (!lcd::addr || millis() - last < 1000) return;
   last = millis();
-  char s[17];
-  if (isnan(temperature)) snprintf(s, sizeof(s), "Cam bien: E%d", sensCode);
-  else snprintf(s, sizeof(s), "T:%.1fC H:%.0f%%", temperature, humidity);
-  if (strcmp(s, shown)) { lcd::line(1, s); strcpy(shown, s); }
+  // Dòng 1: nhiệt độ + độ ẩm. Dòng 2: tình trạng mưa (YL-83 qua Uno) + trạng thái bơm.
+  char s0[17], s1[17];
+  if (isnan(temperature)) snprintf(s0, sizeof(s0), "Cam bien: E%d", sensCode);
+  else if (isnan(humidity)) snprintf(s0, sizeof(s0), "T:%.1fC H:--", temperature);
+  else snprintf(s0, sizeof(s0), "T:%.1fC H:%.0f%%", temperature, humidity);
+  const char *rainTxt = rain10 == 0x7FFF ? "-- " : rain10 >= 300 ? "CO " : "KHO";
+  snprintf(s1, sizeof(s1), "Mua:%s Bom:%s", rainTxt, ST_NAME[pst]);
+  if (strcmp(s0, shown0)) { lcd::line(0, s0); strcpy(shown0, s0); }
+  if (strcmp(s1, shown1)) { lcd::line(1, s1); strcpy(shown1, s1); }
 }
 
 String localStateJson() {

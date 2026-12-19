@@ -409,3 +409,10 @@ html { scroll-behavior: smooth; }
 /* Mô hình 3D WebGL cao hơn bản canvas 2D cũ */
 .viewport { height: 430px; background: linear-gradient(180deg, #dbe9e1 0%, #eef4f0 100%); }
 @media (max-width: 680px) { .viewport { height: 340px; } }
+
+/* Thanh trượt công suất bơm */
+.duty-row { flex-wrap: wrap; }
+.duty-row > span em { margin-left: 0; }
+.slider-row { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 170px; justify-content: flex-end; }
+.slider-row input[type=range] { flex: 1; max-width: 220px; accent-color: var(--acc); min-height: 28px; }
+.slider-row b { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }

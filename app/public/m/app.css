@@ -207,3 +207,7 @@ main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14
   main { padding-left: max(14px, calc((100vw - 560px) / 2)); padding-right: max(14px, calc((100vw - 560px) / 2)); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.duty { margin: 10px 0 2px; }
+.duty label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.duty input[type=range] { width: 100%; accent-color: var(--acc, #1a7f5a); min-height: 32px; }

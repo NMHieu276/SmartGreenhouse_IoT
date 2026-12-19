@@ -20,6 +20,7 @@ Dựa theo schematic trang 4 (`ESP32-DEVKITC-32E`, ký hiệu `U1`) và cấu tr
 | Thành phần | Tín hiệu | GPIO (ESP32) | Mạch trung gian / Ghi chú |
 |---|---|---|---|
 | **Cảm biến nhiệt độ & độ ẩm** | `DATA_RH` | **23** | DHT11 (1-wire + trở kéo lên `R27`) — hoặc qua Uno R3 (`D8` → I2C `0x08`) |
+| **Cảm biến mưa YL-83** | `ADC-U1` | Uno `A2` | Đọc analog ở Uno, gửi sang ESP32 trong gói I2C 6 byte (nhiệt độ, độ ẩm, độ ướt). Telemetry có trường `rain` (0–100% ướt, từ 30% tính là đang mưa; `null` nếu Uno chưa nạp bản mới) |
 | **Bus I²C (LCD 16x2 / Uno R3)** | `SDA`, `SCL` | **21**, **22** | Chung bus I2C với LCD `0x27` và Uno R3 (`A4/A5`, địa chỉ `0x08`) |
 | **LED báo đỏ** | `LED_R` | **25** | Đèn `D3` qua transistor `MMBT3904` (`Q18`) |
 | **LED báo xanh** | `LED_G` | **26** | Đèn `D16` qua transistor `MMBT3904` (`Q12`) — kiêm chỉ báo quạt/làm mát |
@@ -123,7 +124,7 @@ node mqtt_broker/tools/check-security.js --out demo_log/th08-tls-acl-check.md   
 
 ## 4. Các chức năng chính
 
-1. **Đo nhiệt độ & độ ẩm (DHT11)**: Đọc định kỳ, phát hiện mã lỗi (`E1 I2C`, `E2 DHT11`, `E3 Ngoài dải`), hiển thị trên LCD 16x2, lưu SQLite + CSV theo ngày, vẽ biểu đồ 30 phút.
+1. **Đo nhiệt độ & độ ẩm (DHT11)**: Đọc định kỳ, phát hiện mã lỗi (`E1 I2C`, `E2 DHT11`, `E3 Ngoài dải`), hiển thị trên LCD 16x2 (dòng 1: `T:28.7C H:64%`, dòng 2: `Mua:KHO Bom:DUNG`), lưu SQLite + CSV theo ngày, vẽ biểu đồ 30 phút.
 2. **Điều khiển hệ thống đèn**:
    - Đèn LED Đỏ (`LED_R` - GPIO 25) & LED Xanh (`LED_G` - GPIO 26).
    - Dải LED chiếu sáng (`ARRAY_LED3/4` - GPIO 14/13) với 3 chế độ: **Tắt / Bật / Nháy**.

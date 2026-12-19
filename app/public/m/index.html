@@ -69,6 +69,7 @@
         <div class="scale"><span>15°</span><span id="sOff">28°</span><span id="sOn">30°</span><span>40°</span></div>
         <p class="verdict" id="tVerdict">Chờ cảm biến</p>
         <p class="meta" id="tMeta"></p>
+        <p class="meta" id="tRain"></p>
       </article>
 
       <article class="card twin">
@@ -125,6 +126,10 @@
         <div class="two">
           <button class="btn primary big" id="pStart" data-need="control" disabled>Chạy 15 giây</button>
           <button class="btn danger big" id="pStop" data-need="control" disabled>Dừng bơm</button>
+        </div>
+        <div class="duty">
+          <label for="dutySlider">Công suất bơm <b id="dutyVal">--%</b></label>
+          <input id="dutySlider" type="range" min="5" max="100" step="5" value="60" data-need="control" disabled>
         </div>
         <button class="btn big" id="pStartHold" data-need="configure" disabled style="margin-top:8px;width:100%">Chạy liên tục (quản trị)</button>
         <p class="hint">Chạy theo giờ thì tự dừng, có nghỉ bảo vệ giữa hai lần. Chạy liên tục chạy đến khi bấm Dừng bơm.</p>

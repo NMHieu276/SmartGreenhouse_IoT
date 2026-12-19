@@ -11,7 +11,8 @@ export const PERMISSIONS = {
   audit:     ['admin'],
 };
 
-const CONTROL_KEYS = new Set(['ledR', 'ledG', 'ledArray', 'fanDuty', 'cmd', 'pump', 'play', 'stop']);
+// duty (công suất bơm) cho phép vận hành chỉnh; lim/cd (giới hạn thời gian, nghỉ bảo vệ) vẫn chỉ quản trị.
+const CONTROL_KEYS = new Set(['ledR', 'ledG', 'ledArray', 'fanDuty', 'cmd', 'pump', 'play', 'stop', 'duty']);
 
 export function can(role, action) {
   return !!PERMISSIONS[action]?.includes(role);

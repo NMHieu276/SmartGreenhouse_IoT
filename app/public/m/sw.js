@@ -1,6 +1,6 @@
 // Service worker của app Nhà kính IoT: chỉ lưu "vỏ" giao diện để mở nhanh và mở được khi mất mạng.
 // KHÔNG bao giờ lưu /api/*, /stream hay trang đăng nhập: số liệu và lệnh luôn lấy trực tiếp từ máy chủ.
-const CACHE = 'ghs-m-v1';
+const CACHE = 'ghs-m-v2';
 const SHELL = [
   '/m/', '/m/app.js', '/m/app.css', '/m/manifest.webmanifest', '/m/icons/icon.svg', '/m/icons/icon-192.png',
   '/ui-state.js', '/twin3d.js',

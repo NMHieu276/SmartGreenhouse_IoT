@@ -426,6 +426,9 @@ function render() {
   $('#sensorState').textContent = !x ? 'Chờ cảm biến DHT11' : x.code ? `Lỗi cảm biến E${x.code}` : !c.ready ? 'Giá trị nhận lần cuối' : 'DHT11 hoạt động tốt';
   $('#freshness').textContent = !c.at ? 'Chưa có dữ liệu' : c.age < 60000 ? `${Math.floor(c.age / 1000)} giây trước` : `${Math.floor(c.age / 60000)} phút trước`;
 
+  const rainPct = typeof x?.rain === 'number' ? x.rain : null;
+  $('#rainState').textContent = rainPct === null ? 'chưa có số liệu' : rainPct >= 30 ? `ĐANG MƯA (${Math.round(rainPct)}% ướt)` : `trời khô (${Math.round(rainPct)}% ướt)`;
+
   $('#pumpMetric').textContent = PUMP_NAMES[p.st] || '--';
   $('#pumpMetricInfo').textContent = !x ? 'Chờ trạng thái' : p.st === 'CHAY' ? (p.hold ? `PWM ${display(p.out)}% · chạy liên tục ${p.el} giây` : `PWM ${display(p.out)}% · chạy ${p.el}/${p.lim} giây`) : p.st === 'LOI' ? 'Bơm bị khóa do lỗi' : p.cool > 0 ? `Đang nghỉ bảo vệ, còn ${p.cool} giây` : `Sẵn sàng · chạy ${p.lim ?? 15} giây hoặc chạy liên tục`;
 
@@ -462,6 +465,10 @@ function render() {
     );
     b.classList.toggle('on', !!on);
     b.setAttribute('aria-pressed', String(!!on));
+  }
+  if (document.activeElement !== dutySlider && pending === 0) {
+    dutySlider.value = p.duty ?? 60;
+    $('#dutyVal').textContent = x && p.duty != null ? p.duty + '%' : '--%';
   }
   for (const [id, value] of [['th', x?.th], ['duty', p.duty], ['lim', p.lim], ['cd', p.cd]]) {
     if (!x || (!dirty.has(id) && document.activeElement !== $('#' + id))) $('#' + id).value = value ?? '';
@@ -657,6 +664,9 @@ for (const b of document.querySelectorAll('[data-fan]')) {
   b.onclick = () => send({ fanDuty: +b.dataset.fan }, 'fanDuty');
 }
 $('#pStart').onclick = () => send({ cmd: 'start' }, 'start');
+const dutySlider = $('#dutySlider');
+dutySlider.oninput = () => { $('#dutyVal').textContent = dutySlider.value + '%'; };
+dutySlider.onchange = () => send({ duty: +dutySlider.value }, 'duty');
 $('#pStartHold').onclick = () => {
   if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm (không tự dừng sau thời gian tối đa). Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
 };

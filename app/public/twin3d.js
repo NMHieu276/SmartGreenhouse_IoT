@@ -11,15 +11,17 @@ export const PARTS = {
   strip: ['Dải LED chiếu sáng (ARRAY_LED3 & 4)', 'Hai nhánh qua đệm N531 (U11, U12). Hỗ trợ 3 chế độ: Tắt / Bật / Nháy.'],
   pump: ['Máy bơm nước (MOTOR1)', 'Hai chân điều khiển qua IC cầu H 44950LITR (U2). Điều khiển PWM theo FSM an toàn DUNG / CHAY / LOI.'],
   fan: ['Quạt thông gió (MOTOR2)', 'Hai chân điều khiển qua IC cầu H 44950LITR (U3). Điều chỉnh tốc độ PWM 0–100% theo luật 30/28°C hoặc thủ công.'],
-  board: ['Bo điều khiển trung tâm ESP32 + Uno R3', 'ESP32-DEVKITC-32E (U1) xử lý WiFi/MQTT/PWM/Web, kết hợp Uno R3 đọc cảm biến & LCD 16x2 I2C.'],
+  board: ['Bo điều khiển trung tâm ESP32 + Uno R3', 'ESP32-DEVKITC-32E (U1) xử lý WiFi/MQTT/PWM/Web, kết hợp Uno R3 đọc DHT11 và cảm biến mưa, cùng màn hình LCD 16x2 I2C.'],
+  lcd: ['Màn hình LCD 16x2 (I2C)', 'Hiển thị số đo ngay trên bo: dòng 1 là nhiệt độ và độ ẩm DHT11, dòng 2 là tình trạng mưa và máy bơm. Nối bus I2C chung với Uno R3, cập nhật mỗi giây.'],
+  rain: ['Cảm biến mưa YL-83', 'Tấm cảm biến đặt ngoài mái, tín hiệu tương tự đi vào Uno R3 (kênh ADC) rồi gửi sang ESP32 qua I2C. Giá trị càng cao thì tấm càng ướt; từ 30% trở lên tính là đang mưa.'],
   buzzer: ['Còi báo Buzzer', 'Điều khiển bằng PWM (LEDC), phát giai điệu hoặc cảnh báo không chặn.'],
   plant: ['Khu vực cây trồng & bình nước', 'Mực nước và hạt nước tưới là minh họa trực quan theo trạng thái chạy bơm thực tế.'],
 };
 
 export const CAMERAS = {
-  iso: { pos: [5.6, 4.1, 6.5], target: [0, 1.0, 0] },
-  front: { pos: [0, 2.3, 9.2], target: [0, 1.2, 0] },
-  side: { pos: [9.6, 2.6, 0.6], target: [0, 1.2, 0] },
+  iso: { pos: [6.4, 4.6, 7.4], target: [0, 1.0, 0] },
+  front: { pos: [0, 2.4, 11.6], target: [0, 1.2, 0] },
+  side: { pos: [11.4, 2.8, 0.6], target: [0, 1.2, 0] },
   top: { pos: [0.01, 10.5, 0.4], target: [0, 0, 0] },
 };
 
@@ -367,32 +369,37 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   boardGroup.position.set(-2.35, 0, 1.55);
   const post = mk(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), M.frame);
   post.position.y = 0.66;
-  const box = mk(new THREE.BoxGeometry(1.15, 0.78, 0.26), M.board);
-  box.position.y = 1.35;
-  const trim = mk(new THREE.BoxGeometry(1.2, 0.04, 0.3), M.boardTrim);
-  trim.position.y = 1.76;
+  const box = mk(new THREE.BoxGeometry(1.5, 0.98, 0.26), M.board);
+  box.position.y = 1.42;
+  const trim = mk(new THREE.BoxGeometry(1.56, 0.04, 0.3), M.boardTrim);
+  trim.position.y = 1.93;
   boardGroup.add(post, box, trim);
-  const lcd = canvasTexture(256, 96, () => {});
-  const lcdMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.23), new THREE.MeshBasicMaterial({ map: lcd.tex }));
-  lcdMesh.position.set(0.0, 1.5, 0.135);
+  const lcd = canvasTexture(512, 192, () => {});
+  const lcdBezel = mk(new THREE.BoxGeometry(1.3, 0.5, 0.04), M.dark, { cast: false });
+  lcdBezel.position.set(0, 1.6, 0.14);
+  boardGroup.add(lcdBezel);
+  const lcdMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.42), new THREE.MeshBasicMaterial({ map: lcd.tex }));
+  lcdMesh.position.set(0, 1.6, 0.165);
   boardGroup.add(lcdMesh);
   const mkLed = (color, x) => {
     const mat = new THREE.MeshStandardMaterial({ color: '#3a4340', emissive: color, emissiveIntensity: 0 });
     const m = mk(new THREE.SphereGeometry(0.06, 16, 12), mat, { cast: false });
-    m.position.set(x, 1.2, 0.14);
+    m.position.set(x, 1.08, 0.14);
     boardGroup.add(m);
     return { mat, mesh: m, color: new THREE.Color(color) };
   };
-  const ledRed = mkLed('#ff3b30', -0.36);
-  const ledGreen = mkLed('#2fd567', -0.18);
+  const ledRed = mkLed('#ff3b30', -0.55);
+  const ledGreen = mkLed('#2fd567', -0.35);
   const buzzMat = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: 0.5 });
   const buzzer = mk(new THREE.CylinderGeometry(0.09, 0.09, 0.09, 20), buzzMat, { cast: false });
-  buzzer.rotation.x = Math.PI / 2; buzzer.position.set(0.38, 1.2, 0.17);
+  buzzer.rotation.x = Math.PI / 2; buzzer.position.set(0.55, 1.08, 0.17);
   boardGroup.add(buzzer);
   scene.add(boardGroup);
   tag(boardGroup, 'board');
   // LED và buzzer là bộ phận riêng để bấm chọn
   keyRoots.ledR = ledRed.mesh; keyRoots.ledG = ledGreen.mesh; keyRoots.buzzer = buzzer;
+  keyRoots.lcd = lcdBezel; lcdBezel.userData.key = 'lcd'; lcdMesh.userData.key = 'lcd';
+  pickables.push(lcdBezel, lcdMesh);
   for (const [k, o] of [['ledR', ledRed.mesh], ['ledG', ledGreen.mesh], ['buzzer', buzzer]]) {
     o.userData.key = k;
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), M.hit);
@@ -402,7 +409,7 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   }
   const waves = [0, 1, 2].map((i) => {
     const w = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.12, 32), new THREE.MeshBasicMaterial({ color: '#2f9e72', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
-    w.position.set(0.38, 1.2, 0.22);
+    w.position.set(0.55, 1.08, 0.22);
     boardGroup.add(w);
     w.userData.i = i;
     return w;
@@ -427,6 +434,53 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   scene.add(sensorGroup);
   tag(sensorGroup, 'sensor', [0.5, 0.7, 0.4]);
   sensorGroup.children[sensorGroup.children.length - 1].position.y = 1.5;
+
+  // ---------- cảm biến mưa YL-83 (ngoài mái) + mưa rơi ----------
+  const RAIN_WET = 30; // % ướt từ ngưỡng này trở lên tính là đang mưa
+  const rainGroup = new THREE.Group();
+  rainGroup.position.set(1.7, 0, 2.75);
+  const rMast = mk(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 8), M.frame);
+  rMast.position.y = 1.1;
+  const rPlateTex = canvasTexture(256, 180, (g, w, h) => {
+    g.fillStyle = '#5a3b2a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d9b36b'; g.lineWidth = 7; g.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const y = 18 + i * 18;
+      g.beginPath();
+      if (i % 2 === 0) { g.moveTo(14, y); g.lineTo(w - 40, y); g.moveTo(w - 40, y); g.lineTo(w - 40, y + 18); }
+      else { g.moveTo(w - 14, y); g.lineTo(40, y); }
+      g.stroke();
+    }
+  });
+  const rPlateMat = new THREE.MeshStandardMaterial({ map: rPlateTex.tex, roughness: 0.55, emissive: '#2b6fb0', emissiveIntensity: 0 });
+  const rPlate = mk(new THREE.BoxGeometry(0.52, 0.025, 0.37), rPlateMat);
+  rPlate.position.set(0, 2.28, 0); rPlate.rotation.x = -0.4;
+  const rModule = mk(new THREE.BoxGeometry(0.26, 0.2, 0.04), new THREE.MeshStandardMaterial({ color: '#1d4f91', roughness: 0.5 }));
+  rModule.position.set(0, 1.9, 0.07);
+  const rLedMat = new THREE.MeshStandardMaterial({ color: '#3a4340', emissive: '#ff3b30', emissiveIntensity: 0 });
+  const rLed = mk(new THREE.SphereGeometry(0.025, 12, 8), rLedMat, { cast: false });
+  rLed.position.set(0.08, 1.9, 0.1);
+  rainGroup.add(rMast, rPlate, rModule, rLed);
+  const rainTagTex = canvasTexture(320, 110, () => {});
+  const rainTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: rainTagTex.tex, depthTest: false, transparent: true }));
+  rainTag.scale.set(0.95, 0.33, 1);
+  rainTag.position.set(0, 2.85, 0);
+  rainTag.renderOrder = 20;
+  rainGroup.add(rainTag);
+  scene.add(rainGroup);
+  tag(rainGroup, 'rain', [0.8, 0.9, 0.6]);
+  rainGroup.children[rainGroup.children.length - 1].position.y = 2.1;
+  const RAIN_N = compact ? 160 : 320;
+  const rainPos = new Float32Array(RAIN_N * 3);
+  const rainT = new Float32Array(RAIN_N);
+  const rainXZ = new Float32Array(RAIN_N * 2);
+  for (let i = 0; i < RAIN_N; i++) { rainT[i] = Math.random(); rainXZ[i * 2] = (Math.random() - 0.5) * 9.5; rainXZ[i * 2 + 1] = (Math.random() - 0.5) * 7.5; }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.PointsMaterial({ color: '#3f86cc', size: 0.1, transparent: true, opacity: 0, depthWrite: false });
+  const rainPts = new THREE.Points(rainGeo, rainMat);
+  rainPts.frustumCulled = false;
+  scene.add(rainPts);
 
   // ---------- dải LED chiếu sáng dưới mái ----------
   const stripGroup = new THREE.Group();
@@ -537,6 +591,22 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     g.fillText(text, w / 2, h / 2 + 2);
     tagTex.tex.needsUpdate = true;
   }
+  let lastRainTag = '';
+  function drawRainTag(text, tone) {
+    if (text === lastRainTag + tone) return;
+    lastRainTag = text + tone;
+    const { g, w, h } = rainTagTex;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.94)';
+    g.strokeStyle = tone;
+    g.lineWidth = 6;
+    g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 22); g.fill(); g.stroke();
+    g.fillStyle = '#1b322b';
+    g.font = '700 44px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, w / 2, h / 2 + 2);
+    rainTagTex.tex.needsUpdate = true;
+  }
   function drawLcd(l1, l2) {
     const key = l1 + '|' + l2;
     if (key === lastLcd) return;
@@ -544,10 +614,10 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     const { g, w, h } = lcd;
     g.fillStyle = '#9fd18b'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#1d3a1a';
-    g.font = '700 34px ui-monospace, Consolas, monospace';
+    g.font = '700 52px ui-monospace, Consolas, monospace';
     g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillText(l1, 12, 28);
-    g.fillText(l2, 12, 70);
+    g.fillText(l1, 16, 56);
+    g.fillText(l2, 16, 138);
     lcd.tex.needsUpdate = true;
   }
 
@@ -578,6 +648,8 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     const fanDuty = tele?.fanDuty ?? 0;
     const playing = (tele?.song ?? -1) >= 0;
     const temp = typeof tele?.t === 'number' ? tele.t : null;
+    const rainPct = typeof tele?.rain === 'number' ? tele.rain : null;
+    const raining = rainPct !== null && rainPct >= RAIN_WET;
 
     // nước trong bình
     water = pumpRun ? Math.max(12, water - dt * 2.5) : Math.min(82, water + dt * 0.8);
@@ -590,6 +662,7 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
       const k = clamp01((temp - rule.offAt + 4) / (rule.onAt - rule.offAt + 8));
       if (k < 0.5) bg.copy(bgCool).lerp(bgMid, k * 2); else bg.copy(bgMid).lerp(bgHot, (k - 0.5) * 2);
     }
+    if (raining) bg.multiplyScalar(0.86);
     scene.background.lerp(bg, 0.06);
     scene.fog.color.copy(scene.background);
     const heat = temp !== null && ok ? clamp01((temp - rule.offAt) / Math.max(1, rule.onAt - rule.offAt + 2)) : 0;
@@ -658,11 +731,30 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
       w.scale.setScalar(1 + ph * 3.2);
     }
 
+    // mưa: hạt rơi quanh nhà kính, tấm cảm biến ướt, đèn module sáng
+    rainMat.opacity = lerp(rainMat.opacity, raining ? 0.75 : 0, 0.08);
+    if (rainMat.opacity > 0.02) {
+      const speed = 1.6 + clamp01(((rainPct ?? 0) - RAIN_WET) / 70) * 1.6;
+      for (let i = 0; i < RAIN_N; i++) {
+        rainT[i] = (rainT[i] + dt * speed * 0.55) % 1;
+        rainPos[i * 3] = rainXZ[i * 2];
+        rainPos[i * 3 + 1] = 5.2 * (1 - rainT[i]) + 0.05;
+        rainPos[i * 3 + 2] = rainXZ[i * 2 + 1] + 0.5;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+    rPlateMat.emissiveIntensity = lerp(rPlateMat.emissiveIntensity, raining ? 0.9 : rainPct !== null ? clamp01(rainPct / 100) * 0.35 : 0, 0.15);
+    rLedMat.emissiveIntensity = lerp(rLedMat.emissiveIntensity, raining ? 2.2 : 0, 0.3);
+    rLedMat.color.set(raining ? '#ff8a82' : '#3a4340');
+
     // nhãn số đo + LCD
     const tagText = temp !== null ? `${temp}°C · ${tele.h ?? '--'}%` : 'Chờ số đo';
     const tone = !ok ? '#9aa8a2' : tele?.code ? '#c73b37' : temp !== null && temp >= rule.onAt ? '#d9703a' : '#3a95b8';
     drawTag(tagText, tone);
-    drawLcd(temp !== null ? `T:${temp}C H:${tele.h ?? '--'}%` : 'Cho du lieu...', `BOM:${pumpSt} Q:${fanDuty}%`);
+    drawRainTag(!ok ? 'Mưa: --' : rainPct === null ? 'Chưa có cảm biến mưa' : raining ? `Đang mưa · ${Math.round(rainPct)}%` : `Trời khô · ${Math.round(rainPct)}%`, !ok || rainPct === null ? '#9aa8a2' : raining ? '#2f7fc0' : '#6aa57e');
+    const hTxt = typeof tele?.h === 'number' ? Math.round(tele.h) : '--';
+    const rainTxt = rainPct === null ? '-- ' : raining ? 'CO ' : 'KHO';
+    drawLcd(temp !== null ? `T:${temp.toFixed(1)}C H:${hTxt}%` : 'Cho du lieu...', `Mua:${rainTxt} Bom:${pumpSt}`);
 
     // camera
     if (tween) {

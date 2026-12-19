@@ -224,6 +224,9 @@ async function resend(id) {
 const isRun = () => view().tele?.pump?.st === 'CHAY';
 const fanOn = () => (view().tele?.fanDuty ?? 0) > 0;
 $('#pStart').onclick = () => send({ cmd: 'start' }, 'start');
+const dutySlider = $('#dutySlider');
+dutySlider.oninput = () => { $('#dutyVal').textContent = dutySlider.value + '%'; };
+dutySlider.onchange = () => send({ duty: +dutySlider.value }, 'duty');
 $('#pStartHold').onclick = () => {
   if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm. Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
 };
@@ -353,6 +356,7 @@ function render() {
   }
   $('#cTemp').dataset.state = st;
   $('#tVerdict').textContent = verdict;
+  $('#tRain').textContent = typeof x?.rain === 'number' ? (x.rain >= 30 ? `Cảm biến mưa: ĐANG MƯA (${Math.round(x.rain)}% ướt)` : `Cảm biến mưa: trời khô (${Math.round(x.rain)}% ướt)`) : '';
   $('#tMeta').textContent = x ? (x.code ? `Mã lỗi E${x.code}` : 'DHT11 hoạt động tốt') + (device?.via && device.via !== 'mqtt' ? ` · qua ${device.via.toUpperCase()}` : '') : '';
 
   // bơm / quạt (thẻ nhỏ trên Tổng quan + tab Điều khiển)
@@ -399,6 +403,11 @@ function render() {
 
   // điều khiển: quyền + trạng thái cho phép
   const ok = (kind, need = 'control') => !!can[need] && controlAllowed(c, x, kind, pending > 0);
+  if (document.activeElement !== dutySlider && pending === 0) {
+    dutySlider.value = p.duty ?? 60;
+    $('#dutyVal').textContent = x && p.duty != null ? p.duty + '%' : '--%';
+  }
+  setDisabled(dutySlider, !ok('duty'));
   setDisabled($('#pStart'), !ok('start'));
   $('#pStart').textContent = `Chạy ${p?.lim ?? 15} giây`;
   setDisabled($('#pStartHold'), !ok('startHold', 'configure'));

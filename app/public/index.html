@@ -76,6 +76,7 @@
           <div class="gauge hum" aria-hidden="true"><span class="fill" id="hFill"></span></div>
           <div class="gauge-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
           <p>Cập nhật: <span id="freshness">Chưa có dữ liệu</span></p>
+          <p class="rain-line">Cảm biến mưa: <b id="rainState">--</b></p>
         </article>
         <article class="card metric pump-metric" id="mPump" data-state="none">
           <div class="metric-label">Máy bơm (Motor 1) <span class="metric-icon" aria-hidden="true">↻</span></div>
@@ -116,6 +117,13 @@
             <button id="pStart" class="primary" data-control="start" disabled title="Chạy theo thời gian đã cài rồi tự dừng">Chạy 15 giây</button>
             <button id="pStartHold" data-control="startHold" data-perm="configure" disabled title="Chạy liên tục đến khi bấm Dừng, bỏ qua giới hạn thời gian. Chỉ quản trị.">Chạy liên tục</button>
             <button id="pStop" class="danger" data-control="stopPump" disabled>Dừng bơm</button>
+          </div>
+          <div class="toggle-row duty-row">
+            <span>Công suất bơm <em id="dutyHint">chỉnh được cả khi đang chạy</em></span>
+            <div class="slider-row">
+              <input id="dutySlider" type="range" min="5" max="100" step="5" value="60" data-control="duty" aria-label="Công suất bơm (%)" disabled>
+              <b id="dutyVal">--%</b>
+            </div>
           </div>
           <div class="toggle-row">
             <span>Quạt thông gió (Motor 2)</span>
@@ -285,7 +293,7 @@
     <div class="advanced-grid">
       <section>
         <h3>Gửi lệnh JSON tùy chỉnh (Chỉ admin)</h3>
-        <p class="hint">Ví dụ: <code>{"testT":31.5}</code>, <code>{"testT":null}</code>, <code>{"testFault":1}</code>, <code>{"ledArray":2}</code></p>
+        <p class="hint">Ví dụ: <code>{"testT":31.5}</code>, <code>{"testT":null}</code>, <code>{"testFault":1}</code>, <code>{"testRain":80}</code>, <code>{"ledArray":2}</code></p>
         <label class="visually-hidden" for="cmd">Nội dung lệnh JSON</label>
         <textarea id="cmd" rows="3" data-control data-perm="configure" disabled>{"ledArray":2}</textarea>
         <button id="send" style="margin-top:8px" data-control data-perm="configure" disabled>Gửi lệnh JSON</button>

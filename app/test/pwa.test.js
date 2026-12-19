@@ -79,6 +79,6 @@ test('PWA: service worker chỉ lưu vỏ giao diện, không bao giờ lưu /ap
 
 test('3D: tệp twin3d có đủ bộ phận và không còn số GPIO cứng', () => {
   const src = read('/twin3d.js');
-  for (const k of ['sensor', 'ledR', 'ledG', 'strip', 'pump', 'fan', 'board', 'buzzer', 'plant']) assert.match(src, new RegExp(`\\b${k}:`), k);
+  for (const k of ['sensor', 'ledR', 'ledG', 'strip', 'pump', 'fan', 'board', 'lcd', 'rain', 'buzzer', 'plant']) assert.match(src, new RegExp(`\\b${k}:`), k);
   assert.doesNotMatch(src, /GPIO\s*\d/);
 });

@@ -16,6 +16,7 @@ const s = {
   since: 0, coolUntil: 0, msg: 'Khoi dong: tai tat (DUNG)', rx: 0,
   boot: Math.floor(Date.now() / 1000) % 65536, lock: 0, fanAuto: false,
   leaseUntil: 0, testT: null, fault: 0, period: 5, seq: 0,
+  rain: 4, rainLeft: 0, testRain: null, // mưa: % ướt của tấm YL-83 (0 khô, 100 ướt đẫm)
 };
 const t0 = Date.now();
 const ring = [];
@@ -71,6 +72,15 @@ function telemetry() {
   s.t = Math.round(Math.min(45, Math.max(15, s.t + dT)) * 10) / 10;
   s.h = Math.round(Math.min(95, Math.max(30, s.h + dH)));
 
+  // Cảm biến mưa giả lập: thỉnh thoảng có một trận mưa 1-2 phút; testRain (quản trị) ép giá trị cố định.
+  if (s.testRain == null) {
+    if (s.rainLeft > 0) s.rainLeft--;
+    else if (Math.random() < 0.015) s.rainLeft = 12 + Math.floor(Math.random() * 14);
+    const target = s.rainLeft > 0 ? 55 + Math.random() * 35 : 3;
+    s.rain += Math.max(-15, Math.min(15, target - s.rain)) + (Math.random() - 0.5) * 2;
+  } else s.rain = s.testRain;
+  s.rain = Math.min(100, Math.max(0, s.rain));
+
   const t = temp();
   if (s.auto && t != null) {
     s.ledR = t >= s.th ? 1 : t <= s.th - 1 ? 0 : s.ledR;
@@ -99,6 +109,7 @@ function telemetry() {
     auto: s.auto,
     th: s.th,
     song: s.song,
+    rain: Math.round(s.rain),
     pump: {
       st: ST[s.pst], duty: s.duty, out: s.pst === 1 ? s.duty : 0, lim: s.lim, cd: s.cd,
       el: s.pst === 1 ? Math.floor((now - s.since) / 1000) : 0,
@@ -172,6 +183,12 @@ function apply(c, isAuto) {
   if ('testT' in c) {
     s.testT = c.testT == null ? null : +c.testT;
     event('W', `Du lieu thu: ${s.testT == null ? 'tat' : 't=' + s.testT + ' C'}`);
+  }
+  if ('testRain' in c) {
+    if (c.testRain === null) s.testRain = null;
+    else if (Number.isFinite(+c.testRain) && +c.testRain >= 0 && +c.testRain <= 100) s.testRain = +c.testRain;
+    else R('testRain phai 0-100 hoac null');
+    event('W', `Du lieu mua thu: ${s.testRain == null ? 'tat' : s.testRain + '%'}`);
   }
   if ('testFault' in c) s.fault = +c.testFault ? 1 : 0;
   if ('period' in c) {

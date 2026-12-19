@@ -55,6 +55,8 @@ test('RBAC: phân quyền viewer/operator/admin và khóa sau 5 lần sai mật 
   assert.equal(actionFor({ lock: 1 }), 'control');
   assert.equal(actionFor({ lock: 0 }), 'configure');
   assert.equal(actionFor({ cmd: 'start' }), 'control');
+  assert.equal(actionFor({ duty: 40 }), 'control', 'operator chỉnh được công suất bơm');
+  assert.equal(actionFor({ duty: 40, lim: 20, cd: 5 }), 'configure', 'giới hạn thời gian vẫn chỉ quản trị');
   assert.equal(actionFor({ cmd: 'start_hold' }), 'configure', 'chạy liên tục chỉ quản trị');
   assert.equal(actionFor({ th: 31 }), 'configure');
 
