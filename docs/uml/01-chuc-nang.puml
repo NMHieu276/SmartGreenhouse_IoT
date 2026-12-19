@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+title UC | SmartGreenhouse_IoT — Use Case tổng quát
+left to right direction
+
+actor "Người xem\n(viewer)" as V
+actor "Người vận hành\n(operator)" as O
+actor "Quản trị\n(admin)" as A
+actor "Dịch vụ luật\n(rule engine)" as R
+
+rectangle "Hệ thống Nhà kính (App + MQTT Broker + ESP32)" {
+  usecase "Xem nhiệt độ, độ ẩm,\nbiểu đồ, bản sao số" as U1
+  usecase "Điều khiển LED đỏ/xanh,\ndải LED, quạt, bơm, buzzer" as U2
+  usecase "Chọn chế độ\ntự động / thủ công" as U3
+  usecase "Bật khóa an toàn" as U4
+  usecase "Mở khóa an toàn" as U5
+  usecase "Cấu hình ngưỡng, bơm,\nchu kỳ, dữ liệu thử" as U6
+  usecase "Xem nhật ký truy vết (audit)" as U7
+  usecase "Đề xuất bật/tắt làm mát\n(30/28 °C, lease 90 s)" as U8
+  usecase "Lưu đệm & gửi bù\nkhi mất mạng" as U9
+}
+
+V -- U1
+O -- U1
+O -- U2
+O -- U3
+O -- U4
+A -- U1
+A -- U2
+A -- U3
+A -- U4
+A -- U5
+A -- U6
+A -- U7
+R -- U8
+U8 ..> U2 : <<include>>
+
+note right of U9 : Do ESP32 tự thực hiện\n(bộ đệm vòng 30 bản ghi)
+note bottom of U2 : Đường nối Use Case thể hiện quyền sử dụng,\nKHÔNG phải luồng truyền dữ liệu.
+@enduml

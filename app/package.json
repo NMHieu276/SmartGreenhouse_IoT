@@ -1,0 +1,14 @@
+{
+  "name": "smart-greenhouse-iot",
+  "version": "1.0.0",
+  "description": "Web dashboard, rule engine, MQTT store và trình giả lập cho hệ thống nhà kính IoT (Farm House Rev 1.0.1)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "broker": "node ../mqtt_broker/broker.js",
+    "sim": "node tools/sim_esp32.js",
+    "dev": "node tools/dev-all.js",
+    "test": "node --test test/*.test.js"
+  }
+}

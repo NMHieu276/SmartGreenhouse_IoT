@@ -1,0 +1,99 @@
+# SmartGreenhouse_IoT — Hệ thống Giám sát & Điều khiển Nhà kính IoT
+
+Dự án hoàn chỉnh (Firmware ESP32/Uno + MQTT Broker + Web App + Digital Twin) được thiết kế dựa trên cấu trúc phần cứng **Farm House Rev 1.0.1** (bài thực hành `TH01`) và kiến trúc phần mềm tin cậy/an toàn từ `GreenHouse_IoT-main`.
+
+```
+[DHT11 / Uno R3 (I2C 0x08)]
+         │
+         ▼
+[ESP32-DEVKITC-32E (firmware/)] ──MQTT / MQTTS──► [MQTT Broker (mqtt_broker/)] ◄── [App Node.js (app/)] ──► http://localhost:3000
+  • Đo nhiệt độ, độ ẩm (DHT11)                         • Port 1883 / 8883                 • SQLite (node:sqlite) + CSV
+  • LED Đỏ / LED Xanh / Dải LED 3 & 4                  • Auth + ACL + LWT                 • Dashboard + Bản sao số 2.5D/3D
+  • Máy bơm (Motor1 FSM) & Quạt (Motor2 PWM)                                              • Luật tự động (30/28°C) + RBAC
+  • Buzzer + LCD 16x2 I2C + Nút nhấn ISR
+```
+
+## 1. Cấu trúc phần cứng nhà kính (Farm House Rev 1.0.1)
+
+Dựa theo schematic trang 4 (`ESP32-DEVKITC-32E`, ký hiệu `U1`) và cấu trúc 2 họ vi điều khiển (ESP32 + Arduino Uno R3):
+
+| Thành phần | Tín hiệu | GPIO (ESP32) | Mạch trung gian / Ghi chú |
+|---|---|---|---|
+| **Cảm biến nhiệt độ & độ ẩm** | `DATA_RH` | **23** | DHT11 (1-wire + trở kéo lên `R27`) — hoặc qua Uno R3 (`D8` → I2C `0x08`) |
+| **Bus I²C (LCD 16x2 / Uno R3)** | `SDA`, `SCL` | **21**, **22** | Chung bus I2C với LCD `0x27` và Uno R3 (`A4/A5`, địa chỉ `0x08`) |
+| **LED báo đỏ** | `LED_R` | **25** | Đèn `D3` qua transistor `MMBT3904` (`Q18`) |
+| **LED báo xanh** | `LED_G` | **26** | Đèn `D16` qua transistor `MMBT3904` (`Q12`) — kiêm chỉ báo quạt/làm mát |
+| **Dải LED chiếu sáng 3 & 4** | `ARRAY_LED3`, `ARRAY_LED4` | **14**, **13** | Qua đệm `N531` (`U11`, `U12`) — hỗ trợ Tắt / Bật / Nháy |
+| **Động cơ 1 (Máy bơm tưới)** | `MOTOR1_INT1`, `MOTOR1_INT2` | **32**, **33** | Driver `44950LITR` (`U2`), PWM qua máy trạng thái `DUNG / CHAY / LOI` |
+| **Động cơ 2 (Quạt thông gió)** | `MOTOR2_INT1`, `MOTOR2_INT2` | **18**, **19** | Driver `44950LITR` (`U3`), điều khiển PWM 0–100% |
+| **Còi Buzzer** | `BUZZER` | **27** | Phát âm báo / giai điệu không chặn (`LEDC`) |
+| **Nút nhấn phần cứng** | `BTN` | **4** | Ngắt ngoài (`INPUT_PULLUP`), chống dội bằng thời gian |
+
+> Firmware cho phép chuyển đổi giữa đọc DHT11 trực tiếp chân `DATA_RH` (GPIO 23) và đọc qua Arduino Uno R3 I2C (`0x08`) bằng cờ `SENSOR_MODE_I2C_UNO` trong `firmware/src/config.h`.
+
+## 2. Cấu trúc thư mục
+
+| Thư mục | Nội dung |
+|---|---|
+| `mqtt_broker/` | Broker MQTT v3.1.1 tích hợp bằng Node.js (`broker.js`, chạy ngay không cần cài Mosquitto) + cấu hình mẫu Mosquitto (`mosquitto.conf`, `acl`) |
+| `app/` | Server Node.js (không phụ thuộc thư viện native C++ — dùng `node:sqlite`), MQTT store, CSV logger, luật tự động, phân quyền RBAC, Dashboard & Bản sao số tương tác |
+| `firmware/` | Mã nguồn PlatformIO cho **ESP32** (`src/main.cpp`, `config.h`, `lcd.h`, `melodies.h`, `webpage.h`) và **Arduino Uno R3** (`uno_dht/`) |
+| `docs/` | Tài liệu kiến trúc & 5 sơ đồ UML PlantUML (`docs/uml/`) |
+
+## 3. Chạy nhanh trên Windows / macOS / Linux (chỉ cần Node.js >= 22)
+
+Dự án sử dụng các module chuẩn của Node.js (`node:sqlite`, `node:net`, `node:http`, `node:crypto`), **không cần cài thêm package ngoài hay Mosquitto** để chạy thử nghiệm toàn bộ hệ thống.
+
+### Cách 1: Chạy tất cả bằng 1 lệnh (Broker + Web App + ESP32 Giả lập)
+
+   ```sh
+   cd app
+   node tools/dev-all.js
+```
+
+Sau đó mở trình duyệt tại **http://localhost:3000**.
+Trang đăng nhập sẽ hiển thị sẵn 3 tài khoản kiểm thử (khi bật `SHOW_TEST_PASSWORDS=1` ở localhost):
+- `xem` (`viewer`): chỉ xem thông số, biểu đồ, lịch sử.
+- `van-hanh` (`operator`): bật/tắt đèn, dải LED, chạy/dừng bơm, quạt, chế độ tự động, khóa an toàn.
+- `quan-tri` (`admin`): toàn quyền cấu hình ngưỡng, thông số bơm, mở khóa an toàn, gửi JSON, xem audit.
+
+### Cách 2: Chạy tách 3 terminal
+
+```sh
+# Terminal 1: Khởi động MQTT Broker (port 1883)
+node mqtt_broker/broker.js
+
+# Terminal 2: Khởi động Web App & Rule Engine (port 3000)
+cd app
+node tools/user.js init
+node server.js
+
+# Terminal 3: Chạy thiết bị ESP32 giả lập (esp32-01)
+cd app
+node tools/sim_esp32.js
+```
+
+### Chạy kiểm thử tự động
+
+```sh
+cd app
+node --test test/*.test.js
+```
+
+## 4. Các chức năng chính
+
+1. **Đo nhiệt độ & độ ẩm (DHT11)**: Đọc định kỳ, phát hiện mã lỗi (`E1 I2C`, `E2 DHT11`, `E3 Ngoài dải`), hiển thị trên LCD 16x2, lưu SQLite + CSV theo ngày, vẽ biểu đồ 30 phút.
+2. **Điều khiển hệ thống đèn**:
+   - Đèn LED Đỏ (`LED_R` - GPIO 25) & LED Xanh (`LED_G` - GPIO 26).
+   - Dải LED chiếu sáng (`ARRAY_LED3/4` - GPIO 14/13) với 3 chế độ: **Tắt / Bật / Nháy**.
+   - Chế độ tự động tại ESP32 theo ngưỡng nhiệt độ (`th`).
+3. **Điều khiển Máy bơm (Motor 1) & Quạt thông gió (Motor 2)**:
+   - Máy bơm có máy trạng thái an toàn `DUNG / CHAY / LOI`, cấu hình `duty` (%), thời gian chạy tối đa (`lim`), thời gian nghỉ (`cd`), kích khởi động (`kick`).
+   - Quạt thông gió (Motor 2) điều chỉnh tốc độ PWM 0–100%.
+4. **Luật tự động & An toàn**:
+   - Luật trên server (`rules.js`): Tự động bật quạt / LED xanh khi `t >= 30°C`, tắt khi `t <= 28°C` (dải trễ 2°C chống bật/tắt liên tục), gia hạn `lease` 90s.
+   - **Khóa an toàn (`lock`)**: Dừng bơm, tắt tải tự động, từ chối mọi lệnh tự động; chỉ tài khoản `admin` được mở khóa.
+5. **Tin cậy & Chịu lỗi**:
+   - Vòng lệnh có `cmd_id` & `ack` (`pending -> applied | rejected | duplicate | timeout`).
+   - Bộ đệm vòng 30 bản ghi khi mất kết nối mạng và tự gửi bù (`replay: 1`) khi có mạng trở lại.
+   - Bản sao số 2.5D/3D trực quan hóa trạng thái đèn, dải LED, quạt quay, nước tưới và thông số nhiệt ẩm theo thời gian thực.

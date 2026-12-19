@@ -1,0 +1,26 @@
+# ACL phân quyền MQTT cho SmartGreenhouse_IoT (chuẩn tài liệu vju/nhakinh)
+user app
+topic read vju/nhakinh/+/status
+topic read vju/nhakinh/+/telemetry
+topic read vju/nhakinh/+/event
+topic read vju/nhakinh/+/ack
+topic readwrite vju/nhakinh/+/cmd
+
+user viewer
+topic read vju/nhakinh/+/status
+topic read vju/nhakinh/+/telemetry
+topic read vju/nhakinh/+/ack
+
+user esp32-01
+topic write vju/nhakinh/esp32-01/status
+topic write vju/nhakinh/esp32-01/telemetry
+topic write vju/nhakinh/esp32-01/event
+topic write vju/nhakinh/esp32-01/ack
+topic read vju/nhakinh/esp32-01/cmd
+
+user sim-01
+topic write vju/nhakinh/sim-01/status
+topic write vju/nhakinh/sim-01/telemetry
+topic write vju/nhakinh/sim-01/event
+topic write vju/nhakinh/sim-01/ack
+topic read vju/nhakinh/sim-01/cmd

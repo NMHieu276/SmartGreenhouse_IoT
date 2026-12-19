@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhà kính IoT · Giám sát & Điều khiển</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="brand-mark" aria-hidden="true">♧</span>
+    <span><strong>SmartGreenhouse IoT</strong><small>FARM HOUSE REV 1.0.1 · GIÁM SÁT &amp; ĐIỀU KHIỂN</small></span>
+  </a>
+  <nav aria-label="Điều hướng">
+    <span id="who" class="pill">Đang kiểm tra đăng nhập…</span>
+    <button id="logout" class="ghost">Đăng xuất</button>
+  </nav>
+</header>
+
+<main class="shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">Không gian vận hành</span>
+      <h1>Điều hành nhà kính thông minh</h1>
+      <p id="perm" class="hint">Đang kiểm tra quyền…</p>
+    </div>
+    <div class="device-select">
+      <label for="dev">Thiết bị đang xem</label>
+      <select id="dev"><option value="">Đang kết nối…</option></select>
+    </div>
+  </div>
+
+  <section id="connection" class="connection muted" aria-label="Tình trạng kết nối">
+    <span class="status-orb" aria-hidden="true"></span>
+    <div>
+      <strong id="connectionTitle">Đang kết nối ứng dụng</strong>
+      <p id="connectionDetail">Chờ dữ liệu từ thiết bị…</p>
+    </div>
+    <div class="status-group">
+      <span id="broker" class="pill">MQTT: đang chờ</span>
+      <span id="online" class="pill">ESP32: đang chờ</span>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <div class="dashboard" id="panel">
+      <section class="metrics" aria-label="Thông số chính">
+        <article class="card metric">
+          <div class="metric-label">Nhiệt độ <span class="metric-icon" aria-hidden="true">°</span></div>
+          <div class="metric-value"><span id="t">--</span> <small>°C</small></div>
+          <p id="sensorState">Chờ cảm biến DHT11</p>
+        </article>
+        <article class="card metric humidity">
+          <div class="metric-label">Độ ẩm <span class="metric-icon" aria-hidden="true">≈</span></div>
+          <div class="metric-value"><span id="h">--</span> <small>%</small></div>
+          <p id="freshness">Chưa có dữ liệu</p>
+        </article>
+        <article class="card metric pump-metric">
+          <div class="metric-label">Máy bơm (Motor 1) <span class="metric-icon" aria-hidden="true">↻</span></div>
+          <div id="pumpMetric" class="metric-value">--</div>
+          <p id="pumpMetricInfo">GPIO 32/33 · Chờ trạng thái</p>
+        </article>
+        <article class="card metric fan-metric">
+          <div class="metric-label">Quạt gió (Motor 2) <span class="metric-icon" aria-hidden="true">✦</span></div>
+          <div id="fanMetric" class="metric-value">--</div>
+          <p id="fanMetricInfo">GPIO 18/19 · Chờ trạng thái</p>
+        </article>
+      </section>
+
+      <section class="card" aria-labelledby="chartTitle">
+        <div class="section-head">
+          <div><h2 id="chartTitle">Diễn biến môi trường</h2><p>30 phút gần nhất</p></div>
+          <div class="legend"><span>Nhiệt độ · °C</span><span>Độ ẩm · %</span></div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart" role="img" aria-label="Biểu đồ nhiệt độ và độ ẩm"></canvas>
+        </div>
+        <div class="chart-footer">
+          <span id="meta">Chưa nhận được telemetry</span>
+          <span>Tải CSV hôm nay <a id="csvT" aria-disabled="true">Cảm biến ↓</a><a id="csvE" aria-disabled="true">Sự kiện ↓</a></span>
+        </div>
+      </section>
+
+      <div class="controls-grid">
+        <section class="card" aria-labelledby="pumpTitle">
+          <div class="section-head">
+            <div><h2 id="pumpTitle">Máy bơm &amp; Quạt thông gió</h2><p>Motor 1 (FSM an toàn) · Motor 2 (PWM)</p></div>
+          </div>
+          <div class="pump-summary"><span id="pst" class="st">--</span><span id="pinfo" class="mut"></span></div>
+          <p id="pmsg" class="mut">Chờ dữ liệu từ thiết bị.</p>
+          <div class="actions">
+            <button id="pStart" class="primary" data-control="start" disabled>Chạy bơm</button>
+            <button id="pStop" class="danger" data-control="stopPump" disabled>Dừng bơm</button>
+          </div>
+          <div class="toggle-row">
+            <span>Quạt thông gió (Motor 2)</span>
+            <div class="segmented" role="group" aria-label="Tốc độ quạt">
+              <button data-fan="0" data-control="fanDuty" disabled>Tắt</button>
+              <button data-fan="50" data-control="fanDuty" disabled>50%</button>
+              <button data-fan="80" data-control="fanDuty" disabled>80%</button>
+              <button data-fan="100" data-control="fanDuty" disabled>100%</button>
+            </div>
+          </div>
+          <p id="pumpHint" class="hint">Điều khiển khả dụng khi thiết bị trực tuyến và dữ liệu mới.</p>
+          <details class="settings">
+            <summary>Cấu hình công suất &amp; thời gian bơm</summary>
+            <div class="field-grid">
+              <label for="duty">Công suất (%)<input id="duty" type="number" min="1" max="100" step="1" data-control data-perm="configure" disabled></label>
+              <label for="lim">Chạy tối đa (s)<input id="lim" type="number" min="3" max="300" step="1" data-control data-perm="configure" disabled></label>
+              <label for="cd">Nghỉ (s)<input id="cd" type="number" min="0" max="600" step="1" data-control data-perm="configure" disabled></label>
+            </div>
+            <button id="cfgSet" class="full" style="margin-top:10px" data-control data-perm="configure" disabled>Lưu cấu hình bơm</button>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="lightsTitle">
+          <div class="section-head">
+            <div><h2 id="lightsTitle">Hệ thống Đèn &amp; Tự động hóa</h2><p id="autoHint">LED_R (25) · LED_G (26) · ARRAY_LED3/4 (14/13)</p></div>
+          </div>
+          <div class="toggle-row">
+            <span>LED đỏ (Cảnh báo nóng · GPIO 25)</span>
+            <button data-k="ledR" data-control="ledR" aria-pressed="false" disabled>--</button>
+          </div>
+          <div class="toggle-row">
+            <span>LED xanh (Thông gió · GPIO 26)</span>
+            <button data-k="ledG" data-control="ledG" aria-pressed="false" disabled>--</button>
+          </div>
+          <div class="toggle-row">
+            <span>Dải LED chiếu sáng (GPIO 14/13)</span>
+            <div class="segmented" role="group" aria-label="Chế độ dải LED">
+              <button data-arr="0" data-control disabled>Tắt</button>
+              <button data-arr="1" data-control disabled>Bật</button>
+              <button data-arr="2" data-control disabled>Nháy</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span>Tự động tại ESP32 (LED đỏ/xanh)</span>
+            <button data-k="auto" data-control data-perm="configure" aria-pressed="false" disabled>--</button>
+          </div>
+          <div class="threshold">
+            <label for="th">Ngưỡng nhiệt độ (°C)</label>
+            <input id="th" type="number" min="0" max="50" step="0.5" data-control data-perm="configure" disabled>
+            <button id="thSet" data-control data-perm="configure" disabled>Áp dụng</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="controls-grid">
+        <section class="card" aria-labelledby="ruleTitle">
+          <div class="section-head">
+            <div><h2 id="ruleTitle">Luật tự động &amp; Khóa an toàn</h2><p id="ruleInfo">Luật thông gió chạy trên server</p></div>
+            <span id="modeBadge" class="badge">--</span>
+          </div>
+          <div class="toggle-row">
+            <span>Chế độ luật server</span>
+            <div class="segmented" role="group" aria-label="Chế độ luật tự động">
+              <button id="modeManual" data-control="mode" disabled>Thủ công</button>
+              <button id="modeAuto" data-control="mode" disabled>Tự động</button>
+            </div>
+          </div>
+          <p id="fanInfo" class="hint">Khi Tự động bật: ≥ 30°C bật LED xanh + Quạt, ≤ 28°C tắt.</p>
+          <div class="toggle-row">
+            <span>Khóa an toàn tại ESP32</span>
+            <div class="actions" style="margin:0; width: 170px;">
+              <button id="lockOn" class="danger" data-control="lockOn" disabled>Khóa</button>
+              <button id="lockOff" data-control="lockOff" data-perm="configure" disabled>Mở khóa</button>
+            </div>
+          </div>
+          <p id="lockInfo" class="hint">Khóa: dừng bơm, tắt tải do luật bật. Chỉ quản trị được mở khóa.</p>
+          <details class="settings">
+            <summary>Nhật ký quyết định của luật</summary>
+            <ul id="ruleLog" class="event-list"><li class="empty">Chưa có.</li></ul>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="cmdTitle">
+          <div class="section-head">
+            <div><h2 id="cmdTitle">Lệnh gần đây</h2><p>Chỉ "Đã xác nhận" khi ESP32 gửi ack đúng cmd_id</p></div>
+          </div>
+          <ul id="cmds" class="event-list cmd-list"><li class="empty">Chưa có lệnh.</li></ul>
+        </section>
+      </div>
+
+      <p id="sent" class="command-feedback" role="status" aria-live="polite"></p>
+
+      <section class="card" aria-labelledby="eventsTitle">
+        <div class="section-head">
+          <div><h2 id="eventsTitle">Nhật ký hoạt động (Events)</h2><p>Sự kiện phần cứng / FSM từ thiết bị</p></div>
+          <span id="eventCount" class="badge">0 sự kiện</span>
+        </div>
+        <ul id="events" class="event-list"><li class="empty">Chưa có sự kiện.</li></ul>
+      </section>
+    </div>
+
+    <aside class="twin-column" aria-labelledby="twinTitle">
+      <section class="card twin-card">
+        <div class="section-head">
+          <div><h2 id="twinTitle">Bản sao số 3D nhà kính</h2><p>Mô phỏng trực quan theo telemetry thực</p></div>
+          <span class="badge">TRỰC TIẾP</span>
+        </div>
+        <div class="viewport">
+          <canvas id="twinCanvas"></canvas>
+          <div id="viewState" class="view-state">Chờ dữ liệu từ thiết bị</div>
+        </div>
+        <div id="views" role="group" aria-label="Góc nhìn mô hình">
+          <button data-cam="iso" class="on">Phối cảnh</button>
+          <button data-cam="front">Chính diện</button>
+          <button data-cam="side">Mặt bên</button>
+        </div>
+        <p class="twin-help">Kéo ngang để xoay nhà kính · Bấm vào từng bộ phận để xem thông tin mạch Farm House.</p>
+        <div class="inspection" aria-live="polite">
+          <strong id="inspectTitle">Khám phá mô hình Farm House</strong>
+          <p id="inspectText">Bấm lên Cảm biến DHT11, Đèn LED, Dải LED, Máy bơm, Quạt gió hoặc Bo mạch ESP32 trên mô hình.</p>
+        </div>
+        <div class="twin-details">
+          <div>
+            <div class="section-head"><h2>Bình nước (mô phỏng)</h2><span class="badge">MINH HỌA</span></div>
+            <div class="row"><div class="bar"><i id="wBar"></i></div><b id="wPct">--</b></div>
+            <p id="wMsg" class="hint">Mực nước minh họa giảm dần khi bơm tưới chạy.</p>
+          </div>
+          <details class="settings">
+            <summary>Âm thanh thiết bị · Buzzer (GPIO 27)</summary>
+            <p class="hint">Phát giai điệu trên thiết bị thật hoặc giả lập.</p>
+            <div id="songs"></div>
+          </details>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <details class="card technical">
+    <summary>Công cụ kỹ thuật · MQTT, JSON &amp; Kết nối bổ sung (USB COM / WiFi HTTP)</summary>
+    <div class="usb-bar" style="box-shadow:none; margin-bottom:16px;" aria-label="Kết nối bổ sung">
+      <div class="conn-tabs" role="tablist">
+        <button type="button" class="on" data-conn-tab="mqtt">MQTT Broker (Mặc định)</button>
+        <button type="button" data-conn-tab="usb">USB (COM)</button>
+        <button type="button" data-conn-tab="http">WiFi / IP (HTTP)</button>
+      </div>
+      <div id="panelMqtt" class="conn-panel">
+        <span id="mqttMsg" class="hint">Broker lắng nghe cổng 1883 (topic <code>vju/nhakinh/&lt;thiết bị&gt;/...</code>). Chưa có board thì chạy <code>npm run sim</code>.</span>
+      </div>
+      <div id="panelUsb" class="conn-panel" hidden>
+        <select id="usbPort" aria-label="Chọn cổng COM"><option value="">Đang quét cổng…</option></select>
+        <select id="usbBaud" aria-label="Tốc độ Baud"><option value="115200" selected>115200</option><option value="9600">9600</option></select>
+        <input id="usbDev" type="text" value="esp32-01" aria-label="Tên thiết bị USB">
+        <button id="usbRefresh" type="button">Quét cổng</button>
+        <button id="usbConn" type="button" class="primary" data-control="usb">Kết nối USB</button>
+        <button id="usbDisc" type="button" class="danger" data-control="usb" disabled>Ngắt USB</button>
+        <span id="usbMsg" class="hint usb-spacer">Cắm cáp USB rồi bấm Quét cổng.</span>
+      </div>
+      <div id="panelHttp" class="conn-panel" hidden>
+        <input id="httpUrl" type="text" value="http://192.168.4.1" aria-label="Địa chỉ IP ESP32">
+        <input id="httpDev" type="text" value="esp32-http" aria-label="Tên thiết bị HTTP">
+        <button id="httpConn" type="button" class="primary" data-control="http">Kết nối WiFi HTTP</button>
+        <button id="httpDisc" type="button" class="danger" data-control="http" disabled>Ngắt HTTP</button>
+        <span id="httpMsg" class="hint usb-spacer">Vào WiFi NhaKinh-ESP32 rồi bấm Kết nối.</span>
+      </div>
+    </div>
+    <div class="advanced-grid">
+      <section>
+        <h3>Gửi lệnh JSON tùy chỉnh (Chỉ admin)</h3>
+        <p class="hint">Ví dụ: <code>{"testT":31.5}</code>, <code>{"testT":null}</code>, <code>{"testFault":1}</code>, <code>{"ledArray":2}</code></p>
+        <label class="visually-hidden" for="cmd">Nội dung lệnh JSON</label>
+        <textarea id="cmd" rows="3" data-control data-perm="configure" disabled>{"ledArray":2}</textarea>
+        <button id="send" style="margin-top:8px" data-control data-perm="configure" disabled>Gửi lệnh JSON</button>
+        <h3 style="margin-top:16px">Gửi dòng thô qua USB Serial</h3>
+        <div class="row">
+          <input id="usbRawInput" type="text" style="flex:1" placeholder='{"ledR":1}' data-control data-perm="configure" disabled>
+          <button id="usbRawSend" type="button" data-control data-perm="configure" disabled>Gửi Serial</button>
+        </div>
+      </section>
+      <section>
+        <h3>USB Serial Monitor &amp; Tin MQTT</h3>
+        <ul id="usbRaw"><li class="empty">Chưa có dữ liệu Serial.</li></ul>
+        <h3 style="margin-top:14px">Tin MQTT / Nội bộ</h3>
+        <ul id="raw"><li class="empty">Chưa có bản tin trong phiên xem này.</li></ul>
+      </section>
+    </div>
+  </details>
+
+  <footer class="footer">
+    <span>SmartGreenhouse_IoT · Farm House Rev 1.0.1 (ESP32 + Uno R3 + MQTT)</span>
+    <span>Dữ liệu được lưu vào SQLite &amp; CSV theo ngày.</span>
+  </footer>
+</main>
+</body>
+</html>
