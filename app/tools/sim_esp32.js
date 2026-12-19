@@ -1,10 +1,12 @@
 // Trình giả lập thiết bị ESP32 nhà kính (Farm House Rev 1.0.1) để thử nghiệm toàn bộ hệ thống khi chưa cắm board.
 import { connectMqtt } from '../mqtt-client.js';
+import { resolveMqtt } from '../mqtt-config.js';
 
 const BASE = (process.env.MQTT_BASE || 'vju/nhakinh').replace(/\/+$/, '');
 const NAME = process.env.SIM_DEVICE || 'sim-01';
 const T = `${BASE}/${NAME}`;
-const URL_ = process.env.MQTT_URL || 'mqtt://127.0.0.1:1883';
+const MQTT = resolveMqtt(NAME, { userEnv: 'SIM_USER', passEnv: 'SIM_PASS' });
+const URL_ = MQTT.url;
 const ST = ['DUNG', 'CHAY', 'LOI'];
 const BUF_N = 30, DEDUP_N = 16, FAN_LEASE_S = 90;
 
@@ -22,8 +24,9 @@ const seen = new Map();
 let outageUntil = 0;
 
 const client = connectMqtt(URL_, {
-  username: process.env.SIM_USER,
-  password: process.env.SIM_PASS,
+  username: MQTT.username,
+  password: MQTT.password,
+  ...MQTT.tls,
   clientId: `nhakinh-${NAME}`,
   keepalive: 15,
   will: { topic: `${T}/status`, payload: 'offline', qos: 1, retain: true },

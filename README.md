@@ -7,8 +7,8 @@ Dự án hoàn chỉnh (Firmware ESP32/Uno + MQTT Broker + Web App + Digital Twi
          │
          ▼
 [ESP32-DEVKITC-32E (firmware/)] ──MQTT / MQTTS──► [MQTT Broker (mqtt_broker/)] ◄── [App Node.js (app/)] ──► http://localhost:3000
-  • Đo nhiệt độ, độ ẩm (DHT11)                         • Port 1883 / 8883                 • SQLite (node:sqlite) + CSV
-  • LED Đỏ / LED Xanh / Dải LED 3 & 4                  • Auth + ACL + LWT                 • Dashboard + Bản sao số 2.5D/3D
+  • Đo nhiệt độ, độ ẩm (DHT11)                         • TLS :8883 + tài khoản + ACL     • SQLite (node:sqlite) + CSV
+  • LED Đỏ / LED Xanh / Dải LED 3 & 4                  • Last Will, retained, QoS 0/1    • Dashboard + Bản sao số 2.5D/3D
   • Máy bơm (Motor1 FSM) & Quạt (Motor2 PWM)                                              • Luật tự động (30/28°C) + RBAC
   • Buzzer + LCD 16x2 I2C + Nút nhấn ISR
 ```
@@ -35,7 +35,7 @@ Dựa theo schematic trang 4 (`ESP32-DEVKITC-32E`, ký hiệu `U1`) và cấu tr
 
 | Thư mục | Nội dung |
 |---|---|
-| `mqtt_broker/` | Broker MQTT v3.1.1 tích hợp bằng Node.js (`broker.js`, chạy ngay không cần cài Mosquitto) + cấu hình mẫu Mosquitto (`mosquitto.conf`, `acl`) |
+| `mqtt_broker/` | Broker MQTT v3.1.1 tích hợp bằng Node.js (`broker.js`, chạy ngay không cần cài Mosquitto), TLS + xác thực + ACL (`security.js`, `acl`, `tools/setup-secure.js`, `tools/check-security.js`); `mosquitto.conf` chỉ là cấu hình tham khảo nếu muốn dùng Mosquitto |
 | `app/` | Server Node.js (không phụ thuộc thư viện native C++ — dùng `node:sqlite`), MQTT store, CSV logger, luật tự động, phân quyền RBAC, Dashboard & Bản sao số tương tác |
 | `firmware/` | Mã nguồn PlatformIO cho **ESP32** (`src/main.cpp`, `config.h`, `lcd.h`, `melodies.h`, `webpage.h`) và **Arduino Uno R3** (`uno_dht/`) |
 | `docs/` | Tài liệu kiến trúc & 5 sơ đồ UML PlantUML (`docs/uml/`) |
@@ -60,7 +60,7 @@ Trang đăng nhập sẽ hiển thị sẵn 3 tài khoản kiểm thử (khi b�
 ### Cách 2: Chạy tách 3 terminal
 
 ```sh
-# Terminal 1: Khởi động MQTT Broker (port 1883)
+# Terminal 1: Khởi động MQTT Broker (TLS :8883 nếu đã chạy setup-secure.js, ngược lại TCP :1883 không bảo mật)
 node mqtt_broker/broker.js
 
 # Terminal 2: Khởi động Web App & Rule Engine (port 3000)
@@ -97,6 +97,29 @@ Mở trên điện thoại:
 > **Bảo mật:** `HTTP_HOST=0.0.0.0` mở trang đăng nhập cho cả mạng LAN. Trước đó hãy đổi mật khẩu 3 tài khoản mặc định bằng `node tools/user.js add <tên> <vai> <mật-khẩu-mới>`, không để mật khẩu mặc định.
 
 **Mô hình 3D** (`app/public/twin3d.js`) dùng Three.js r187 (MIT, đặt cục bộ trong `app/public/vendor/three/`, không tải từ CDN). Mô hình chuyển động theo telemetry thật: cánh quạt quay theo duty, hạt nước và ống tưới sáng khi bơm chạy, dải LED phát sáng/nháy, mực nước trong bình, màu kính và nền đổi theo nhiệt độ. Bấm vào từng bộ phận để xem thông tin mạch; có 4 góc nhìn. Cả trang web và app mobile dùng chung một mô-đun.
+
+## 3c. Bảo mật MQTT: TLS + tài khoản + ACL
+
+Broker tự viết có hai chế độ. **Chế độ an toàn** tự bật khi thư mục `mqtt_broker/` có đủ `tls/server.crt`, `tls/server.key`, `passwd` và `acl`:
+
+- TLS 1.2+ ở cổng **8883**, chứng chỉ do CA riêng của nhóm cấp. Cổng TCP 1883 **tắt**; muốn dùng thì đặt `MQTT_PLAIN=1`, khi đó chỉ nghe ở `127.0.0.1`.
+- Bắt buộc tên + mật khẩu (băm scrypt trong `passwd`). Sai 5 lần liên tiếp thì khóa địa chỉ 60 giây.
+- ACL (`mqtt_broker/acl`, cú pháp như Mosquitto): mỗi thiết bị chỉ ghi nhánh của mình và chỉ đọc `cmd` của mình; `app` đọc dữ liệu và ghi `cmd`; `viewer` chỉ đọc. Không có quy tắc khớp thì **từ chối**. Last Will vào nhánh của thiết bị khác bị từ chối ngay lúc kết nối.
+- Mọi lần từ chối được in ra và (nếu đặt `MQTT_LOG_FILE=<tệp>`) ghi vào tệp nhật ký, không chứa mật khẩu.
+
+Thiết lập lần đầu:
+
+```sh
+node mqtt_broker/tools/setup-secure.js --host <IP-máy-tính-chạy-broker>   # CA + chứng chỉ + mật khẩu ngẫu nhiên + firmware/src/ca_cert.h
+node mqtt_broker/broker.js                                                 # hoặc: node app/tools/dev-all.js
+node mqtt_broker/tools/check-security.js --out demo_log/th08-tls-acl-check.md   # thử tấn công có kiểm soát, in bảng đạt/không đạt
+```
+
+- App và trình giả lập tự tìm CA và mật khẩu trong `mqtt_broker/` (hoặc dùng `MQTT_URL`, `MQTT_USER`, `MQTT_PASS`, `MQTT_CA`).
+- Firmware: trong `firmware/src/secrets.h` đặt `MQTT_HOST` (đúng địa chỉ đã đưa vào `--host`), `MQTT_PORT 8883`, `MQTT_USER "esp32-01"`, `MQTT_PASS` lấy từ `mqtt_broker/accounts.local`. **Nạp lại ESP32** sau khi chạy setup lần đầu vì CA đã đổi. Đổi IP máy tính chỉ cần chạy lại setup với `--host` mới và khởi động lại broker (CA giữ nguyên, không cần nạp lại ESP32).
+- Thêm thiết bị: `node mqtt_broker/tools/setup-secure.js add <tên>` rồi thêm quy tắc cho tên đó vào `mqtt_broker/acl`.
+- **Không đưa lên Git**: `tls/*.key`, `passwd`, `accounts.local`, `firmware/src/secrets.h` (đã có trong `.gitignore`). `tls/ca.crt` và `firmware/src/ca_cert.h` là công khai.
+- Chưa có: bản tin MQTT không được ký/mã hóa ở tầng ứng dụng, chưa có thu hồi chứng chỉ (CRL), ESP32 chưa kiểm thử TLS trên phần cứng trong repo này (đã biên dịch được).
 
 ## 4. Các chức năng chính
 

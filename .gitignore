@@ -4,7 +4,11 @@ app/.env
 app/users.json
 app/data/accounts-app.local
 mqtt_broker/tls/*.key
+mqtt_broker/tls/*.srl
+mqtt_broker/tls/server.crt
 mqtt_broker/passwd
+mqtt_broker/accounts.local
+mqtt_broker/*.log
 *.pem
 *.key
 

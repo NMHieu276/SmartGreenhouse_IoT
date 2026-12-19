@@ -6,7 +6,7 @@ skinparam defaultFontSize 14
 title DD | Sơ đồ triển khai hệ thống SmartGreenhouse_IoT
 
 node "Máy chủ / PC cục bộ" as PC {
-  component "MQTT Broker\n(mqtt_broker/broker.js hoặc Mosquitto)\nTCP :1883 / TLS :8883" as Broker
+  component "MQTT Broker\n(mqtt_broker/broker.js hoặc Mosquitto)\nTLS :8883 (TCP :1883 chỉ khi bật MQTT_PLAIN, nghe 127.0.0.1)" as Broker
   component "Web App Node.js\n(app/server.js)\nHTTP :3000 / HTTPS :3443" as App
   database "app/data/mqtt.sqlite\n+ CSV logs" as DB
   component "Bộ giả lập ESP32\n(app/tools/sim_esp32.js)" as Sim

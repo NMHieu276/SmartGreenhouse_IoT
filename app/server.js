@@ -13,11 +13,12 @@ import { RULE, evaluate, commandFor } from './rules.js';
 import { ensureDefaultAccounts } from './tools/user.js';
 import { createUsbBridge, listSerialPorts } from './usb-bridge.js';
 import { createHttpBridge } from './http-bridge.js';
-import { startBroker } from '../mqtt_broker/broker.js';
+import { startBrokerFromConfig } from '../mqtt_broker/broker.js';
+import { resolveMqtt } from './mqtt-config.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const MQTT_URL = process.env.MQTT_URL || 'mqtt://127.0.0.1:1883';
-const MQTT_CA = process.env.MQTT_CA || path.join(DIR, '..', 'mqtt_broker', 'tls', 'ca.crt');
+const MQTT = resolveMqtt('app');
+const MQTT_URL = MQTT.url;
 const BASE = (process.env.MQTT_BASE || 'vju/nhakinh').replace(/\/+$/, '');
 const TOPIC_KINDS = ['status', 'telemetry', 'event', 'cmd', 'ack'];
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(DIR, 'data'));
@@ -84,9 +85,9 @@ const httpBridge = createHttpBridge({
 
 let embeddedBroker = null;
 if (!process.env.MQTT_URL && process.env.AUTO_BROKER !== '0') {
-  startBroker({ port: 1883, host: '0.0.0.0', quiet: false })
+  startBrokerFromConfig({ quiet: false })
     .then((b) => { embeddedBroker = b; })
-    .catch((e) => console.log('MQTT Broker (port 1883):', e.code === 'EADDRINUSE' ? 'da co broker khac dang chay' : e.message));
+    .catch((e) => console.log('MQTT Broker:', e.code === 'EADDRINUSE' ? 'da co broker khac dang chay' : e.message));
 }
 
 process.once('exit', () => {
@@ -125,16 +126,13 @@ function loadHistory(name) {
 
 // ===== MQTT =====
 let brokerOk = false;
-const tlsOpts = MQTT_URL.startsWith('mqtts:') && fs.existsSync(MQTT_CA)
-  ? { ca: fs.readFileSync(MQTT_CA), rejectUnauthorized: true }
-  : {};
-
+if (!MQTT.secure) console.log('CANH BAO: app noi broker KHONG ma hoa (mqtt://). Chay `node mqtt_broker/tools/setup-secure.js` de dung TLS + ACL.');
 const client = connectMqtt(MQTT_URL, {
-  username: process.env.MQTT_USER,
-  password: process.env.MQTT_PASS,
+  username: MQTT.username,
+  password: MQTT.password,
   clientId: `nhakinh-app-${process.pid}`,
   reconnectPeriod: 3000,
-  ...tlsOpts,
+  ...MQTT.tls,
 });
 
 client.on('connect', () => {

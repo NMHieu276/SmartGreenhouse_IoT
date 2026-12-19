@@ -3,6 +3,7 @@
 // Máy bơm Motor 1 (FSM DUNG/CHAY/LOI + PWM), Quạt Motor 2 (PWM), Buzzer, LCD 16x2 I2C, MQTT + Web Local.
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <WebServer.h>
 #include <Wire.h>
 #include <ESPmDNS.h>
@@ -12,6 +13,7 @@
 #include <DHT.h>
 #include <vector>
 #include "config.h"
+#include "ca_cert.h"   // CA của broker, sinh bởi mqtt_broker/tools/setup-secure.js
 #include "lcd.h"
 #include "melodies.h"
 #include "webpage.h"
@@ -48,7 +50,7 @@ static inline void pwmTonePin(uint8_t /*pin*/, uint8_t ch, uint32_t freq) {
 
 WebServer server(80);
 Preferences prefs;
-WiFiClient wifiNet;
+WiFiClientSecure wifiNet;     // MQTT qua TLS: xác minh chứng chỉ broker bằng CA của nhóm (ca_cert.h)
 PubSubClient mqtt(wifiNet);
 DHT dht(PIN_DHT, DHT11);
 
@@ -633,6 +635,8 @@ void setup() {
   WiFi.softAP(AP_SSID, AP_PASS);
   MDNS.begin(MDNS_NAME);
 
+  wifiNet.setCACert(CA_CERT);          // chỉ tin chứng chỉ do CA của nhóm cấp; KHÔNG dùng setInsecure()
+  configTime(0, 0, "pool.ntp.org", "time.google.com");  // giờ cho việc kiểm tra hạn chứng chỉ (không chặn vòng lặp)
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMqtt);
   mqtt.setBufferSize(1024);

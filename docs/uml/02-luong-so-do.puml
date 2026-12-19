@@ -9,7 +9,7 @@ autonumber
 
 participant "DHT11 / Uno R3\n(GPIO23 hoặc I2C 0x08)" as S
 participant "ESP32 Firmware\n(esp32-01)" as N
-participant "MQTT Broker\n(:1883 / :8883)" as B
+participant "MQTT Broker\n(TLS :8883)" as B
 participant "App Server\n(server.js)" as App
 database "SQLite\n(mqtt.sqlite)" as DB
 participant "Web Dashboard\n(SSE + Twin)" as UI
