@@ -6,14 +6,14 @@ const canvas = $('#twinCanvas');
 const ctx = canvas.getContext('2d');
 
 const INSPECT = {
-  sensor: ['Cảm biến nhiệt độ & độ ẩm DHT11', 'Tín hiệu DATA_RH (GPIO 23, trở kéo lên R27) hoặc qua Arduino Uno R3 (D8 -> I2C 0x08 trên SDA 21 / SCL 22).'],
-  ledR: ['LED báo đỏ (D3)', 'Nối GPIO 25 qua transistor MMBT3904 (Q18). Sáng khi quá ngưỡng nhiệt hoặc bật thủ công.'],
-  ledG: ['LED báo xanh (D16)', 'Nối GPIO 26 qua transistor MMBT3904 (Q12). Chỉ báo trạng thái làm mát / thông gió.'],
-  strip: ['Dải LED chiếu sáng (ARRAY_LED3 & 4)', 'Nối GPIO 14 & GPIO 13 qua đệm N531 (U11, U12). Hỗ trợ 3 chế độ: Tắt / Bật / Nháy.'],
-  pump: ['Máy bơm nước (MOTOR1)', 'Nối GPIO 32, 33 qua IC cầu H 44950LITR (U2). Điều khiển PWM theo FSM an toàn DUNG / CHAY / LOI.'],
-  fan: ['Quạt thông gió (MOTOR2)', 'Nối GPIO 18, 19 qua IC cầu H 44950LITR (U3). Điều chỉnh tốc độ PWM 0–100% theo luật 30/28°C hoặc thủ công.'],
+  sensor: ['Cảm biến nhiệt độ & độ ẩm DHT11', 'Tín hiệu DATA_RH đọc trực tiếp (trở kéo lên R27) hoặc qua Arduino Uno R3 (D8 → I2C địa chỉ 0x08). Mã lỗi E1/E2/E3 báo khi mất kết nối, đọc lỗi hoặc ngoài dải.'],
+  ledR: ['LED báo đỏ (D3)', 'Điều khiển qua transistor MMBT3904 (Q18). Sáng khi quá ngưỡng nhiệt hoặc bật thủ công.'],
+  ledG: ['LED báo xanh (D16)', 'Điều khiển qua transistor MMBT3904 (Q12). Chỉ báo trạng thái làm mát / thông gió.'],
+  strip: ['Dải LED chiếu sáng (ARRAY_LED3 & 4)', 'Hai nhánh qua đệm N531 (U11, U12). Hỗ trợ 3 chế độ: Tắt / Bật / Nháy.'],
+  pump: ['Máy bơm nước (MOTOR1)', 'Hai chân điều khiển qua IC cầu H 44950LITR (U2). Điều khiển PWM theo FSM an toàn DUNG / CHAY / LOI.'],
+  fan: ['Quạt thông gió (MOTOR2)', 'Hai chân điều khiển qua IC cầu H 44950LITR (U3). Điều chỉnh tốc độ PWM 0–100% theo luật 30/28°C hoặc thủ công.'],
   board: ['Bo điều khiển trung tâm ESP32 + Uno R3', 'ESP32-DEVKITC-32E (U1) xử lý WiFi/MQTT/PWM/Web, kết hợp Uno R3 đọc cảm biến & LCD 16x2 I2C.'],
-  buzzer: ['Còi báo Buzzer', 'Nối GPIO 27 (LEDC PWM), phát giai điệu hoặc cảnh báo không chặn.'],
+  buzzer: ['Còi báo Buzzer', 'Điều khiển bằng PWM (LEDC), phát giai điệu hoặc cảnh báo không chặn.'],
   plant: ['Khu vực cây trồng & bình nước', 'Mực nước và hạt nước tưới là minh họa trực quan theo trạng thái chạy bơm thực tế.'],
 };
 

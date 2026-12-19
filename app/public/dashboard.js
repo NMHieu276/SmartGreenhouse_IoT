@@ -37,9 +37,20 @@ export function subscribeView(fn) {
   return () => listeners.delete(fn);
 }
 
+let feedbackTimer = null;
 function feedback(text, error = false) {
   $('#sent').textContent = text;
   $('#sent').classList.toggle('error', error);
+  // Thông báo nổi tự ẩn: kết quả bình thường 6 s, lỗi 10 s.
+  clearTimeout(feedbackTimer);
+  if (text) feedbackTimer = setTimeout(() => { $('#sent').textContent = ''; }, error ? 10000 : 6000);
+}
+
+function reportCmd(r) {
+  if (r.status === 'applied') feedback(`${current} đã xác nhận sau ${r.latency_ms} ms.${r.reason ? ' ' + r.reason : ''}`);
+  else if (r.status === 'rejected') feedback(`${current} từ chối lệnh: ${r.reason || 'không rõ'}.`, true);
+  else if (r.status === 'duplicate') feedback(`${current} báo lệnh trùng, không chạy lại.`);
+  else if (r.status === 'timeout') feedback(`Quá hạn: chưa nhận xác nhận từ ${current}.`, true);
 }
 
 function pill(id, text, ok) {
@@ -309,9 +320,93 @@ function renderRaw() {
   }
   for (const m of messages) {
     const li = document.createElement('li');
-    li.textContent = `${fmtTime(m.ts)} ${m.kind} ${typeof m.data === 'string' ? m.data : JSON.stringify(m.data)}`;
+    li.textContent = `${m.ts ? fmtTime(m.ts) : '--:--:--'} ${m.kind} ${typeof m.data === 'string' ? m.data : JSON.stringify(m.data)}`;
     list.append(li);
   }
+}
+
+const SENSOR_ERR = { 1: 'Uno không phản hồi qua I2C', 2: 'DHT11 đọc lỗi (kiểm tra dây/nguồn cảm biến)', 3: 'số đo ngoài dải DHT11 (0–50 °C, 0–100 %)' };
+const T_MIN = 15;
+const T_MAX = 40;
+const pct = (v, lo, hi) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+
+// Phần trực quan: thang đo nhiệt/ẩm, thanh tiến trình bơm/quạt, đèn báo, khu vực "Cần chú ý".
+function renderVisuals(x, c, p, fanDuty) {
+  const offAt = state.rule?.offAt ?? 28;
+  const onAt = state.rule?.onAt ?? 30;
+  const live = !!x && c.ready;
+  const hasT = typeof x?.t === 'number' && Number.isFinite(x.t);
+  const hasH = typeof x?.h === 'number' && Number.isFinite(x.h);
+
+  $('#zCool').style.width = pct(offAt, T_MIN, T_MAX) + '%';
+  $('#zMid').style.width = (pct(onAt, T_MIN, T_MAX) - pct(offAt, T_MIN, T_MAX)) + '%';
+  $('#zHot').style.width = (100 - pct(onAt, T_MIN, T_MAX)) + '%';
+  $('#tScaleOff').textContent = offAt + '°';
+  $('#tScaleOn').textContent = onAt + '°';
+  const mark = $('#tMark');
+  mark.style.opacity = hasT ? '1' : '0';
+  if (hasT) mark.style.left = pct(x.t, T_MIN, T_MAX) + '%';
+
+  let tState = 'none';
+  let verdict = 'Chờ cảm biến';
+  if (x?.code) { tState = 'bad'; verdict = 'Cảm biến lỗi'; }
+  else if (hasT) {
+    if (x.t >= onAt) { tState = 'hot'; verdict = `Nóng (≥ ${onAt}°C)`; }
+    else if (x.t <= offAt) { tState = 'cool'; verdict = `Mát (≤ ${offAt}°C)`; }
+    else { tState = 'mid'; verdict = 'Vùng trễ (giữ nguyên)'; }
+    if (!live) { tState = 'warn'; verdict = 'Số liệu cũ'; }
+  }
+  $('#mTemp').dataset.state = tState;
+  $('#tVerdict').textContent = verdict;
+
+  $('#hFill').style.width = hasH ? pct(x.h, 0, 100) + '%' : '0%';
+  $('#mHum').dataset.state = !hasH ? 'none' : live ? 'ok' : 'warn';
+
+  const run = p.st === 'CHAY';
+  const bar = $('#pBar');
+  const wrap = bar.parentElement;
+  wrap.className = 'progress' + (p.st === 'LOI' ? ' bad' : !run && p.cool > 0 ? ' cool' : '');
+  bar.style.width = run && p.lim ? pct(p.el, 0, p.lim) + '%'
+    : p.st === 'LOI' ? '100%'
+    : p.cool > 0 && p.cd ? pct(p.cd - p.cool, 0, p.cd) + '%' : '0%';
+  $('#mPump').dataset.state = !x ? 'none' : p.st === 'LOI' ? 'bad' : run ? 'run' : p.cool > 0 ? 'warn' : 'ok';
+
+  $('#fBar').style.width = fanDuty + '%';
+  $('#mFan').dataset.state = !x ? 'none' : fanDuty > 0 ? 'run' : 'ok';
+
+  $('#lampR').classList.toggle('lit', !!x?.ledR);
+  $('#lampG').classList.toggle('lit', !!x?.ledG);
+  $('#lampA').classList.toggle('lit', (x?.ledArray ?? 0) > 0);
+
+  const items = [];
+  const add = (level, text) => items.push({ level, text });
+  if (x) {
+    if (x.code) add('bad', `Cảm biến lỗi E${x.code}: ${SENSOR_ERR[x.code] || 'không đọc được số đo'}. Bơm bị chặn cho đến khi đọc lại được.`);
+    if (p.st === 'LOI') add('bad', `Máy bơm đang ở trạng thái LỖI${p.msg ? ': ' + p.msg : ''}.`);
+    if (x.lock) add('warn', 'Khóa an toàn đang bật: bơm dừng, mọi lệnh tự động bị từ chối. Chỉ quản trị được mở khóa.');
+    if (x.buf?.n > 0) add('warn', `Thiết bị đang đệm ${x.buf.n}/${x.buf.max} bản ghi do mất kết nối; sẽ gửi bù khi có mạng${x.buf.drop ? ` (đã bỏ ${x.buf.drop} bản ghi cũ vì đầy)` : ''}.`);
+    if (x.src === 'test' || x.src === 'sim_fault') add('warn', 'Thiết bị đang phát DỮ LIỆU THỬ / giả lỗi, không phải số đo thực của cảm biến.');
+    if (hasT && x.t >= onAt && (current && (state.devices[current]?.mode || 'manual') !== 'auto') && !x.ledG) {
+      add('info', `Nhiệt độ ${x.t}°C đã vượt ${onAt}°C nhưng luật tự động đang ở chế độ thủ công, quạt không tự bật.`);
+    }
+  }
+  const box = $('#alerts');
+  const signature = JSON.stringify(items);
+  if (box.dataset.signature !== signature) {
+    box.dataset.signature = signature;
+    box.replaceChildren(...items.map((it) => {
+      const row = document.createElement('div');
+      const ico = document.createElement('span');
+      const text = document.createElement('span');
+      row.className = 'alert-item ' + it.level;
+      ico.className = 'ico';
+      ico.textContent = it.level === 'info' ? 'i' : '!';
+      text.textContent = it.text;
+      row.append(ico, text);
+      return row;
+    }));
+  }
+  box.hidden = !items.length;
 }
 
 function render() {
@@ -331,11 +426,12 @@ function render() {
   $('#freshness').textContent = !c.at ? 'Chưa có dữ liệu' : c.age < 60000 ? `${Math.floor(c.age / 1000)} giây trước` : `${Math.floor(c.age / 60000)} phút trước`;
 
   $('#pumpMetric').textContent = PUMP_NAMES[p.st] || '--';
-  $('#pumpMetricInfo').textContent = !x ? 'GPIO 32/33 · Chờ' : p.st === 'CHAY' ? `PWM ${display(p.out)}% (${p.el}/${p.lim}s)` : p.cool > 0 ? `Nghỉ ${p.cool}s` : 'GPIO 32/33 · Sẵn sàng';
+  $('#pumpMetricInfo').textContent = !x ? 'Chờ trạng thái' : p.st === 'CHAY' ? `PWM ${display(p.out)}% · chạy ${p.el}/${p.lim} giây` : p.st === 'LOI' ? 'Bơm bị khóa do lỗi' : p.cool > 0 ? `Đang nghỉ bảo vệ, còn ${p.cool} giây` : 'Sẵn sàng · tự dừng theo giới hạn thời gian';
 
   const fanDuty = x?.fanDuty ?? 0;
   $('#fanMetric').textContent = !x ? '--' : fanDuty > 0 ? `${fanDuty}%` : 'Đang tắt';
-  $('#fanMetricInfo').textContent = !x ? 'GPIO 18/19 · Chờ' : x.fan?.by === 'auto' && fanDuty > 0 ? `Tự động (còn ${x.fan.lease}s)` : 'Motor 2 · PWM';
+  $('#fanMetricInfo').textContent = !x ? 'Chờ trạng thái' : x.fan?.by === 'auto' && fanDuty > 0 ? `Luật tự động giữ · còn ${x.fan.lease} giây` : fanDuty > 0 ? 'Chạy thủ công' : 'Motor 2 · PWM';
+  renderVisuals(x, c, p, fanDuty);
 
   $('#pst').textContent = PUMP_NAMES[p.st] || 'Chưa có dữ liệu';
   $('#pst').className = 'st ' + (p.st || '');
@@ -348,7 +444,7 @@ function render() {
     : p.st === 'CHAY' ? 'Bơm đang chạy.'
     : x?.code ? 'Cần khắc phục lỗi cảm biến trước khi bơm.' : 'Bơm tự dừng theo thời gian tối đa.';
 
-  $('#autoHint').textContent = x?.auto ? 'Tự động ESP32 ĐANG BẬT: LED đỏ/xanh do ESP32 quản lý' : 'LED_R (25) · LED_G (26) · ARRAY_LED3/4 (14/13)';
+  $('#autoHint').textContent = x?.auto ? 'Tự động ESP32 ĐANG BẬT: LED đỏ/xanh do ESP32 quản lý' : 'LED đỏ · LED xanh · Dải LED chiếu sáng';
 
   for (const b of document.querySelectorAll('[data-k]')) {
     const on = !!x?.[b.dataset.k];
@@ -445,10 +541,13 @@ async function send(cmd, kind = '', resetFields = []) {
     if (target !== current || version !== selectionVersion) return;
     if (!response.ok || !result.ok) throw new Error(result.err || `HTTP ${response.status}`);
     resetFields.forEach((id) => dirty.delete(id));
-    cmds.set(result.cmd.cmd_id, result.cmd);
+    // Ack có thể về trước phản hồi HTTP: không ghi đè trạng thái mới hơn bằng bản 'pending' cũ.
+    if (!cmds.has(result.cmd.cmd_id)) cmds.set(result.cmd.cmd_id, result.cmd);
     lastSentId = result.cmd.cmd_id;
     renderCmds();
-    if (cmds.get(lastSentId).status === 'pending') feedback(`Đã gửi ${lastSentId}, chờ ${target} xác nhận…`);
+    const sentRow = cmds.get(lastSentId);
+    if (sentRow.status === 'pending') feedback(`Đã gửi ${lastSentId}, chờ ${target} xác nhận…`);
+    else reportCmd(sentRow);
   } catch (error) {
     if (target === current && version === selectionVersion) {
       feedback(`Lỗi gửi lệnh: ${error.message}`, true);
@@ -534,13 +633,7 @@ function onExtra(m) {
   if (m.kind === 'cmd' && m.dev === current) {
     cmds.set(m.data.cmd_id, m.data);
     renderCmds();
-    if (m.data.cmd_id === lastSentId) {
-      const r = m.data;
-      if (r.status === 'applied') feedback(`${current} đã xác nhận sau ${r.latency_ms} ms.${r.reason ? ' ' + r.reason : ''}`);
-      else if (r.status === 'rejected') feedback(`${current} từ chối lệnh: ${r.reason || 'không rõ'}.`, true);
-      else if (r.status === 'duplicate') feedback(`${current} báo lệnh trùng, không chạy lại.`);
-      else if (r.status === 'timeout') feedback(`Quá hạn: chưa nhận xác nhận từ ${current}.`, true);
-    }
+    if (m.data.cmd_id === lastSentId) reportCmd(m.data);
   }
 }
 
@@ -682,5 +775,24 @@ es.onerror = () => { streamOpen = false; render(); };
 setInterval(render, 1000);
 addEventListener('resize', render);
 render();
+
+// Thanh điều hướng nhanh: tô sáng mục đang xem.
+{
+  const links = [...document.querySelectorAll('#quicknav a')];
+  const targets = links.map((a) => document.querySelector(a.getAttribute('href')));
+  let queued = false;
+  const update = () => {
+    queued = false;
+    // Mục đang xem = mục cuối cùng đã cuộn tới sát đầu trang; cuối trang thì chọn mục cuối.
+    // Bản sao số nằm cạnh (sticky) ở màn hình rộng nên không tham gia theo dõi cuộn.
+    const inFlow = targets.map((t) => t && getComputedStyle(t).position !== 'sticky');
+    let idx = 0;
+    targets.forEach((t, i) => { if (inFlow[i] && t.getBoundingClientRect().top <= 140) idx = i; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) idx = inFlow.lastIndexOf(true);
+    links.forEach((a, i) => a.classList.toggle('on', i === idx));
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+}
 
 import('./twin-canvas.js').catch((err) => console.error('Twin init error:', err));

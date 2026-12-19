@@ -299,3 +299,109 @@ a[aria-disabled=true] { pointer-events: none; color: var(--mut); }
   .page-heading { flex-direction: column; align-items: flex-start; }
   .accounts td:nth-child(3), .accounts th:nth-child(3) { display: none; }
 }
+
+/* ===== Giao diện trực quan hơn: điều hướng nhanh, cảnh báo, thang đo, công tắc ===== */
+html { scroll-behavior: smooth; }
+#sec-overview, #sec-chart, #sec-control, #sec-rule, #sec-cmds, #sec-log, #sec-twin { scroll-margin-top: 64px; }
+
+#quicknav {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 -28px 16px; padding: 8px 28px;
+  background: #f3f6f5ee; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+}
+#quicknav::-webkit-scrollbar { display: none; }
+#quicknav a {
+  flex: none; padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 600;
+  color: var(--mut); background: #fff; border: 1px solid var(--line); text-decoration: none;
+}
+#quicknav a:hover { color: var(--acc); border-color: #81a794; }
+#quicknav a.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+.alerts { display: grid; gap: 8px; margin-bottom: 16px; }
+.alerts[hidden] { display: none; }
+.alert-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid; font-size: 13px; font-weight: 500;
+}
+.alert-item .ico { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #fff; }
+.alert-item.bad { background: #fff1ef; border-color: #efc9c5; color: #8d2b28; }
+.alert-item.bad .ico { background: var(--red); }
+.alert-item.warn { background: #fff8e9; border-color: #ead7ac; color: #75500c; }
+.alert-item.warn .ico { background: #c8921f; }
+.alert-item.info { background: #eef5fb; border-color: #cfe0ee; color: #25557c; }
+.alert-item.info .ico { background: #3985b2; }
+
+/* Thẻ số đo: viền màu theo trạng thái */
+.metric { transition: border-color .2s, background .2s; }
+.metric[data-state=cool] { border-color: #b5d6e6; background: #f7fbfd; }
+.metric[data-state=ok]   { border-color: #c4dfcf; }
+.metric[data-state=mid]  { border-color: #e6d4a4; background: #fffcf3; }
+.metric[data-state=hot]  { border-color: #e6b496; background: #fff8f3; }
+.metric[data-state=run]  { border-color: #9fd0b6; background: #f4fbf7; }
+.metric[data-state=warn] { border-color: #e6d4a4; background: #fffcf3; }
+.metric[data-state=bad]  { border-color: #e3b3af; background: #fff6f5; }
+.verdict { font-weight: 700; }
+.metric[data-state=cool] .verdict { color: #2b7ba3; }
+.metric[data-state=ok] .verdict { color: var(--acc); }
+.metric[data-state=mid] .verdict { color: var(--amb); }
+.metric[data-state=hot] .verdict, .metric[data-state=bad] .verdict { color: var(--red); }
+
+/* Thang đo nhiệt độ: vùng mát / vùng trễ / vùng nóng */
+.gauge { position: relative; display: flex; height: 10px; border-radius: 99px; overflow: visible; background: #e5ebef; margin: 4px 0 2px; }
+.gauge .zone { height: 100%; }
+.gauge .zone:first-of-type { border-radius: 99px 0 0 99px; }
+.gauge .zone:last-of-type { border-radius: 0 99px 99px 0; }
+.z-cool { background: #9fcfe3; }
+.z-mid  { background: #efd58b; }
+.z-hot  { background: #eba17c; }
+.gauge .mark {
+  position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 3px;
+  background: var(--fg); box-shadow: 0 0 0 2px #fff; left: 0; opacity: 0; transition: left .4s ease, opacity .2s;
+}
+.gauge.hum { background: linear-gradient(90deg, #e9f1f6, #9ccbe3); overflow: hidden; }
+.gauge.hum .fill { display: block; height: 100%; width: 0; background: #3985b2; border-radius: 99px; transition: width .4s ease; }
+.gauge-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--mut); margin-bottom: 6px; }
+
+/* Thanh tiến trình bơm / quạt */
+.progress { height: 8px; border-radius: 99px; background: #e5ebef; overflow: hidden; margin: 6px 0 6px; }
+.progress span { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 99px; transition: width .5s linear, background .2s; }
+.progress.cool span { background: #c8921f; }
+.progress.bad span { background: var(--red); }
+
+/* Công tắc dạng gạt + đèn báo */
+.toggle-row > span em { display: block; font-style: normal; font-size: 11px; color: var(--mut); margin-left: 20px; }
+.lamp { display: inline-block; width: 11px; height: 11px; margin-right: 9px; border-radius: 50%; background: #cfd9d4; vertical-align: -1px; transition: background .2s, box-shadow .2s; }
+.lamp.red.lit   { background: #e0453f; box-shadow: 0 0 9px 2px #e0453f66; }
+.lamp.green.lit { background: #2fb36b; box-shadow: 0 0 9px 2px #2fb36b66; }
+.lamp.amber.lit { background: #f2b41c; box-shadow: 0 0 9px 2px #f2b41c66; }
+.toggle-row button[data-k] {
+  position: relative; min-width: 122px; padding: 5px 12px 5px 40px; border-radius: 99px;
+  background: #e9efec; border-color: #d3ded8; color: var(--mut); text-align: center;
+}
+.toggle-row button[data-k]::before {
+  content: ''; position: absolute; left: 5px; top: 50%; width: 24px; height: 24px; margin-top: -12px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: left .18s;
+}
+.toggle-row button[data-k].on { background: var(--acc); border-color: var(--acc); color: #fff; padding: 5px 40px 5px 12px; }
+.toggle-row button[data-k].on::before { left: calc(100% - 29px); }
+.toggle-row button[data-k]:not(:disabled):hover { background: #dbe6e0; }
+.toggle-row button[data-k].on:not(:disabled):hover { background: #125c40; }
+
+/* Kết quả lệnh: thông báo nổi ở góc dưới, thấy ngay khi bấm nút */
+.command-feedback {
+  position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); z-index: 50;
+  max-width: min(92vw, 640px); min-height: 0; margin: 0; padding: 11px 18px; border-radius: 12px;
+  background: #1b322b; color: #fff; font-size: 13px; font-weight: 500;
+  box-shadow: 0 10px 30px #0003; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.command-feedback:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
+.command-feedback.error { background: #8d2b28; color: #fff; }
+.login-card .command-feedback { position: static; transform: none; opacity: 1; background: none; color: var(--red); box-shadow: none; padding: 0; margin-top: 10px; pointer-events: auto; max-width: none; }
+
+@media (max-width: 680px) {
+  #quicknav { margin: 0 -14px 14px; padding: 8px 14px; }
+}
+@media (max-width: 480px) {
+  .metrics { grid-template-columns: 1fr; }
+}

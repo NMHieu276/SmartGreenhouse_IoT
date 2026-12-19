@@ -43,32 +43,53 @@
     </div>
   </section>
 
+  <nav id="quicknav" aria-label="Chuyển nhanh đến mục">
+    <a href="#sec-overview" class="on">Tổng quan</a>
+    <a href="#sec-chart">Biểu đồ</a>
+    <a href="#sec-control">Điều khiển</a>
+    <a href="#sec-rule">Luật &amp; An toàn</a>
+    <a href="#sec-cmds">Lệnh</a>
+    <a href="#sec-log">Nhật ký</a>
+    <a href="#sec-twin">Bản sao số</a>
+  </nav>
+
+  <section id="alerts" class="alerts" aria-label="Cần chú ý" aria-live="polite" hidden></section>
+
   <div class="workspace">
     <div class="dashboard" id="panel">
-      <section class="metrics" aria-label="Thông số chính">
-        <article class="card metric">
+      <section class="metrics" id="sec-overview" aria-label="Thông số chính">
+        <article class="card metric" id="mTemp" data-state="none">
           <div class="metric-label">Nhiệt độ <span class="metric-icon" aria-hidden="true">°</span></div>
           <div class="metric-value"><span id="t">--</span> <small>°C</small></div>
-          <p id="sensorState">Chờ cảm biến DHT11</p>
+          <div class="gauge" id="tGauge" aria-hidden="true">
+            <span class="zone z-cool" id="zCool"></span><span class="zone z-mid" id="zMid"></span><span class="zone z-hot" id="zHot"></span>
+            <i class="mark" id="tMark"></i>
+          </div>
+          <div class="gauge-scale" aria-hidden="true"><span>15°</span><span id="tScaleOff">28°</span><span id="tScaleOn">30°</span><span>40°</span></div>
+          <p><b id="tVerdict" class="verdict">Chờ cảm biến</b> · <span id="sensorState">Chờ cảm biến DHT11</span></p>
         </article>
-        <article class="card metric humidity">
+        <article class="card metric humidity" id="mHum" data-state="none">
           <div class="metric-label">Độ ẩm <span class="metric-icon" aria-hidden="true">≈</span></div>
           <div class="metric-value"><span id="h">--</span> <small>%</small></div>
-          <p id="freshness">Chưa có dữ liệu</p>
+          <div class="gauge hum" aria-hidden="true"><span class="fill" id="hFill"></span></div>
+          <div class="gauge-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+          <p>Cập nhật: <span id="freshness">Chưa có dữ liệu</span></p>
         </article>
-        <article class="card metric pump-metric">
+        <article class="card metric pump-metric" id="mPump" data-state="none">
           <div class="metric-label">Máy bơm (Motor 1) <span class="metric-icon" aria-hidden="true">↻</span></div>
           <div id="pumpMetric" class="metric-value">--</div>
-          <p id="pumpMetricInfo">GPIO 32/33 · Chờ trạng thái</p>
+          <div class="progress"><span id="pBar"></span></div>
+          <p id="pumpMetricInfo">Chờ trạng thái</p>
         </article>
-        <article class="card metric fan-metric">
+        <article class="card metric fan-metric" id="mFan" data-state="none">
           <div class="metric-label">Quạt gió (Motor 2) <span class="metric-icon" aria-hidden="true">✦</span></div>
           <div id="fanMetric" class="metric-value">--</div>
-          <p id="fanMetricInfo">GPIO 18/19 · Chờ trạng thái</p>
+          <div class="progress"><span id="fBar"></span></div>
+          <p id="fanMetricInfo">Chờ trạng thái</p>
         </article>
       </section>
 
-      <section class="card" aria-labelledby="chartTitle">
+      <section class="card" id="sec-chart" aria-labelledby="chartTitle">
         <div class="section-head">
           <div><h2 id="chartTitle">Diễn biến môi trường</h2><p>30 phút gần nhất</p></div>
           <div class="legend"><span>Nhiệt độ · °C</span><span>Độ ẩm · %</span></div>
@@ -82,7 +103,7 @@
         </div>
       </section>
 
-      <div class="controls-grid">
+      <div class="controls-grid" id="sec-control">
         <section class="card" aria-labelledby="pumpTitle">
           <div class="section-head">
             <div><h2 id="pumpTitle">Máy bơm &amp; Quạt thông gió</h2><p>Motor 1 (FSM an toàn) · Motor 2 (PWM)</p></div>
@@ -116,18 +137,18 @@
 
         <section class="card" aria-labelledby="lightsTitle">
           <div class="section-head">
-            <div><h2 id="lightsTitle">Hệ thống Đèn &amp; Tự động hóa</h2><p id="autoHint">LED_R (25) · LED_G (26) · ARRAY_LED3/4 (14/13)</p></div>
+            <div><h2 id="lightsTitle">Hệ thống Đèn &amp; Tự động hóa</h2><p id="autoHint">LED đỏ · LED xanh · Dải LED chiếu sáng</p></div>
           </div>
           <div class="toggle-row">
-            <span>LED đỏ (Cảnh báo nóng · GPIO 25)</span>
+            <span><i class="lamp red" id="lampR"></i>LED đỏ <em>cảnh báo nóng</em></span>
             <button data-k="ledR" data-control="ledR" aria-pressed="false" disabled>--</button>
           </div>
           <div class="toggle-row">
-            <span>LED xanh (Thông gió · GPIO 26)</span>
+            <span><i class="lamp green" id="lampG"></i>LED xanh <em>thông gió / làm mát</em></span>
             <button data-k="ledG" data-control="ledG" aria-pressed="false" disabled>--</button>
           </div>
           <div class="toggle-row">
-            <span>Dải LED chiếu sáng (GPIO 14/13)</span>
+            <span><i class="lamp amber" id="lampA"></i>Dải LED chiếu sáng</span>
             <div class="segmented" role="group" aria-label="Chế độ dải LED">
               <button data-arr="0" data-control disabled>Tắt</button>
               <button data-arr="1" data-control disabled>Bật</button>
@@ -146,7 +167,7 @@
         </section>
       </div>
 
-      <div class="controls-grid">
+      <div class="controls-grid" id="sec-rule">
         <section class="card" aria-labelledby="ruleTitle">
           <div class="section-head">
             <div><h2 id="ruleTitle">Luật tự động &amp; Khóa an toàn</h2><p id="ruleInfo">Luật thông gió chạy trên server</p></div>
@@ -174,7 +195,7 @@
           </details>
         </section>
 
-        <section class="card" aria-labelledby="cmdTitle">
+        <section class="card" id="sec-cmds" aria-labelledby="cmdTitle">
           <div class="section-head">
             <div><h2 id="cmdTitle">Lệnh gần đây</h2><p>Chỉ "Đã xác nhận" khi ESP32 gửi ack đúng cmd_id</p></div>
           </div>
@@ -184,7 +205,7 @@
 
       <p id="sent" class="command-feedback" role="status" aria-live="polite"></p>
 
-      <section class="card" aria-labelledby="eventsTitle">
+      <section class="card" id="sec-log" aria-labelledby="eventsTitle">
         <div class="section-head">
           <div><h2 id="eventsTitle">Nhật ký hoạt động (Events)</h2><p>Sự kiện phần cứng / FSM từ thiết bị</p></div>
           <span id="eventCount" class="badge">0 sự kiện</span>
@@ -193,7 +214,7 @@
       </section>
     </div>
 
-    <aside class="twin-column" aria-labelledby="twinTitle">
+    <aside class="twin-column" id="sec-twin" aria-labelledby="twinTitle">
       <section class="card twin-card">
         <div class="section-head">
           <div><h2 id="twinTitle">Bản sao số 3D nhà kính</h2><p>Mô phỏng trực quan theo telemetry thực</p></div>
@@ -220,7 +241,7 @@
             <p id="wMsg" class="hint">Mực nước minh họa giảm dần khi bơm tưới chạy.</p>
           </div>
           <details class="settings">
-            <summary>Âm thanh thiết bị · Buzzer (GPIO 27)</summary>
+            <summary>Âm thanh thiết bị · Buzzer</summary>
             <p class="hint">Phát giai điệu trên thiết bị thật hoặc giả lập.</p>
             <div id="songs"></div>
           </details>
