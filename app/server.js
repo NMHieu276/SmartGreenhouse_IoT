@@ -379,6 +379,9 @@ const MIME = {
   '.crt': 'application/x-x509-ca-cert',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 const json = (res, code, obj, headers = {}) => {
@@ -408,6 +411,13 @@ async function handler(req, res) {
   if (url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return fs.createReadStream(path.join(DIR, 'public', 'index.html')).pipe(res);
+  }
+
+  // App di động (PWA) nằm ở /m/ - dùng chung API, phiên đăng nhập và quyền với trang điều hành.
+  if (url.pathname === '/m') { res.writeHead(302, { Location: '/m/' }); return res.end(); }
+  if (url.pathname === '/m/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return fs.createReadStream(path.join(DIR, 'public', 'm', 'index.html')).pipe(res);
   }
 
   if (url.pathname === '/api/login' && req.method === 'POST') {
@@ -608,7 +618,9 @@ async function handler(req, res) {
   const base = path.join(DIR, 'public');
   const file = path.join(base, ...parts);
   if (file.startsWith(base + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    const headers = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' };
+    if (path.basename(file) === 'sw.js') headers['Cache-Control'] = 'no-cache';
+    res.writeHead(200, headers);
     return fs.createReadStream(file).pipe(res);
   }
 

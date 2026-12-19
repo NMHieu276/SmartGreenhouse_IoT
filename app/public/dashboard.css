@@ -405,3 +405,7 @@ html { scroll-behavior: smooth; }
 @media (max-width: 480px) {
   .metrics { grid-template-columns: 1fr; }
 }
+
+/* Mô hình 3D WebGL cao hơn bản canvas 2D cũ */
+.viewport { height: 430px; background: linear-gradient(180deg, #dbe9e1 0%, #eef4f0 100%); }
+@media (max-width: 680px) { .viewport { height: 340px; } }

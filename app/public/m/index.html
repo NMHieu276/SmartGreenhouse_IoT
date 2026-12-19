@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#197653">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nhà kính">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Nhà kính IoT · Điều khiển</title>
+<link rel="manifest" href="/m/manifest.webmanifest">
+<link rel="icon" href="/m/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/m/icons/icon-192.png">
+<link rel="stylesheet" href="/m/app.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+</head>
+<body>
+
+<!-- Màn hình đăng nhập (dùng chung tài khoản và phân quyền với trang web) -->
+<section id="login" hidden>
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="44" height="44"><path d="M6 42V22L24 8l18 14v20z" fill="#fff" opacity=".95"/><path d="M6 22L24 8l18 14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M14 42V28h20v14" fill="none" stroke="#197653" stroke-width="3"/></svg></div>
+    <h1>Nhà kính IoT</h1>
+    <p class="sub">Đăng nhập để giám sát và điều khiển</p>
+    <label for="lUser">Tài khoản</label>
+    <input id="lUser" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" required>
+    <label for="lPass">Mật khẩu</label>
+    <input id="lPass" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary big" id="lBtn">Đăng nhập</button>
+    <p id="lMsg" class="err" role="alert"></p>
+    <p class="fine">Quyền theo vai: xem · vận hành · quản trị. Máy chủ kiểm tra quyền cho mọi lệnh.</p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <b>Nhà kính IoT</b>
+      <small id="topSub">Đang kết nối…</small>
+    </div>
+    <select id="devSel" aria-label="Thiết bị đang xem"></select>
+  </header>
+
+  <main>
+    <!-- ===== TỔNG QUAN ===== -->
+    <section id="tab-home" class="tab on" aria-label="Tổng quan">
+      <div id="conn" class="banner" data-tone="muted">
+        <i class="dot"></i>
+        <div><b id="connLabel">Đang kết nối…</b><span id="connDetail"></span></div>
+      </div>
+      <div id="alerts" class="alerts" hidden></div>
+
+      <article id="cTemp" class="card hero" data-state="none">
+        <div class="hero-main">
+          <div>
+            <span class="k">Nhiệt độ</span>
+            <div class="big"><span id="vTemp">--</span><small>°C</small></div>
+          </div>
+          <div class="hum">
+            <span class="k">Độ ẩm</span>
+            <div class="big sm"><span id="vHum">--</span><small>%</small></div>
+          </div>
+        </div>
+        <div class="gauge" aria-hidden="true">
+          <span class="zone z-cool" id="zCool"></span><span class="zone z-mid" id="zMid"></span><span class="zone z-hot" id="zHot"></span>
+          <i class="mark" id="tMark"></i>
+        </div>
+        <div class="scale"><span>15°</span><span id="sOff">28°</span><span id="sOn">30°</span><span>40°</span></div>
+        <p class="verdict" id="tVerdict">Chờ cảm biến</p>
+        <p class="meta" id="tMeta"></p>
+      </article>
+
+      <article class="card twin">
+        <div class="twin-head">
+          <b>Mô hình 3D</b>
+          <div id="cams" role="group" aria-label="Góc nhìn">
+            <button data-cam="iso" class="on">3D</button><button data-cam="front">Trước</button><button data-cam="side">Bên</button><button data-cam="top">Trên</button>
+          </div>
+        </div>
+        <div class="viewport"><canvas id="twinCanvas"></canvas><p id="twinMsg" hidden></p></div>
+        <div class="inspect"><b id="inspTitle">Chạm vào bộ phận để xem thông tin</b><p id="inspText">Kéo để xoay · chụm hai ngón để phóng to.</p></div>
+      </article>
+
+      <div class="grid2">
+        <article id="cPump" class="card mini" data-state="none">
+          <span class="k">Máy bơm</span>
+          <b id="pumpName">--</b>
+          <div class="progress"><span id="pBar"></span></div>
+          <small id="pumpInfo">Chờ trạng thái</small>
+          <button class="btn quick" id="qPump" data-need="control" disabled>Tưới nước</button>
+        </article>
+        <article id="cFan" class="card mini" data-state="none">
+          <span class="k">Quạt gió</span>
+          <b id="fanName">--</b>
+          <div class="progress"><span id="fBar"></span></div>
+          <small id="fanInfo">Chờ trạng thái</small>
+          <button class="btn quick" id="qFan" data-need="control" disabled>Bật quạt 80%</button>
+        </article>
+      </div>
+      <article class="card tank">
+        <div class="row"><span class="k">Bình nước (minh họa)</span><b id="wPct">--</b></div>
+        <div class="progress water"><span id="wBar"></span></div>
+      </article>
+    </section>
+
+    <!-- ===== ĐIỀU KHIỂN ===== -->
+    <section id="tab-ctrl" class="tab" aria-label="Điều khiển">
+      <p id="ctrlNote" class="note" hidden></p>
+
+      <article class="card">
+        <h2>Chế độ tự động của máy chủ</h2>
+        <p class="hint" id="ruleText">Bật LED xanh + quạt khi nóng, tắt khi mát.</p>
+        <div class="seg" id="modeSeg" role="group" aria-label="Chế độ luật">
+          <button data-mode="manual" data-need="control">Thủ công</button>
+          <button data-mode="auto" data-need="control">Tự động</button>
+        </div>
+        <p class="hint" id="modeNote"></p>
+      </article>
+
+      <article class="card">
+        <h2>Máy bơm tưới</h2>
+        <div class="state-row"><b id="cPumpName">--</b><span id="cPumpInfo" class="hint"></span></div>
+        <div class="progress"><span id="cpBar"></span></div>
+        <div class="two">
+          <button class="btn primary big" id="pStart" data-need="control" disabled>Chạy bơm</button>
+          <button class="btn danger big" id="pStop" data-need="control" disabled>Dừng bơm</button>
+        </div>
+        <p class="hint">Bơm tự dừng theo thời gian tối đa; có nghỉ bảo vệ giữa hai lần chạy.</p>
+      </article>
+
+      <article class="card">
+        <h2>Quạt thông gió</h2>
+        <div class="seg" id="fanSeg" role="group" aria-label="Tốc độ quạt">
+          <button data-fan="0" data-need="control">Tắt</button>
+          <button data-fan="50" data-need="control">50%</button>
+          <button data-fan="80" data-need="control">80%</button>
+          <button data-fan="100" data-need="control">100%</button>
+        </div>
+        <p class="hint" id="fanNote"></p>
+      </article>
+
+      <article class="card">
+        <h2>Đèn &amp; tự động tại ESP32</h2>
+        <div class="sw-row"><span><i class="lamp red" id="lampR"></i>LED đỏ<em>cảnh báo nóng</em></span><button class="sw" role="switch" aria-checked="false" data-k="ledR" data-need="control" disabled><i></i></button></div>
+        <div class="sw-row"><span><i class="lamp green" id="lampG"></i>LED xanh<em>thông gió / làm mát</em></span><button class="sw" role="switch" aria-checked="false" data-k="ledG" data-need="control" disabled><i></i></button></div>
+        <div class="sw-row col"><span><i class="lamp amber" id="lampA"></i>Dải LED chiếu sáng</span>
+          <div class="seg" id="arrSeg" role="group" aria-label="Dải LED"><button data-arr="0" data-need="control">Tắt</button><button data-arr="1" data-need="control">Bật</button><button data-arr="2" data-need="control">Nháy</button></div>
+        </div>
+        <div class="sw-row"><span>Tự động tại ESP32<em>LED đỏ/xanh do ESP32 quản lý</em></span><button class="sw" role="switch" aria-checked="false" data-k="auto" data-need="configure" disabled><i></i></button></div>
+      </article>
+
+      <article class="card">
+        <h2>Khóa an toàn</h2>
+        <p class="hint" id="lockText">Khóa: dừng bơm, tắt tải do luật bật. Chỉ quản trị được mở khóa.</p>
+        <div class="two">
+          <button class="btn danger" id="lockOn" data-need="control" disabled>Khóa</button>
+          <button class="btn" id="lockOff" data-need="configure" disabled>Mở khóa</button>
+        </div>
+      </article>
+
+      <details class="card fold">
+        <summary>Âm thanh thiết bị · Buzzer</summary>
+        <div id="songs" class="chips"></div>
+      </details>
+    </section>
+
+    <!-- ===== LỊCH SỬ ===== -->
+    <section id="tab-hist" class="tab" aria-label="Lịch sử">
+      <article class="card">
+        <div class="row"><h2>Diễn biến 30 phút</h2><span class="legend"><i class="lt"></i>°C <i class="lh"></i>%</span></div>
+        <canvas id="chart"></canvas>
+        <p class="hint" id="chartMeta"></p>
+      </article>
+      <article class="card">
+        <h2>Lệnh gần đây</h2>
+        <p class="hint">Chỉ "Đã xác nhận" khi ESP32 gửi ack đúng mã lệnh.</p>
+        <ul id="cmdList" class="list"></ul>
+      </article>
+      <article class="card">
+        <h2>Nhật ký thiết bị</h2>
+        <ul id="evList" class="list"></ul>
+      </article>
+    </section>
+
+    <!-- ===== CÁ NHÂN ===== -->
+    <section id="tab-me" class="tab" aria-label="Tài khoản">
+      <article class="card">
+        <h2 id="meUser">--</h2>
+        <p class="hint" id="mePerm"></p>
+        <button class="btn" id="logout">Đăng xuất</button>
+      </article>
+      <article class="card">
+        <h2>Thiết bị</h2>
+        <ul id="devList" class="list"></ul>
+      </article>
+      <article class="card">
+        <h2>Ứng dụng</h2>
+        <p class="hint" id="secureNote"></p>
+        <div class="stack">
+          <button class="btn" id="btnInstall" hidden>Cài lên màn hình chính</button>
+          <p class="hint" id="iosHint" hidden>Trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào MH chính".</p>
+          <button class="btn" id="btnNotify" hidden>Bật thông báo cảnh báo</button>
+        </div>
+        <p class="fine" id="srvInfo"></p>
+      </article>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Điều hướng chính">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Tổng quan</span></button>
+    <button data-tab="ctrl"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg><span>Điều khiển</span></button>
+    <button data-tab="hist"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg><span>Lịch sử</span></button>
+    <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.2-6 7-6s7 2.4 7 6"/></svg><span>Tài khoản</span></button>
+  </nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/m/app.js"></script>
+</body>
+</html>

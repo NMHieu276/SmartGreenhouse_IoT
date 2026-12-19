@@ -80,6 +80,24 @@ cd app
 node --test test/*.test.js
 ```
 
+## 3b. Ứng dụng di động (PWA) và mô hình 3D
+
+**Ứng dụng di động** nằm ở `/m/` (thư mục `app/public/m/`), là PWA dùng chung máy chủ, tài khoản, phân quyền, luồng SSE và API lệnh `/api/cmd` với trang web. Mọi lệnh vẫn phải được ESP32 ack đúng `cmd_id` mới hiện "Đã xác nhận", và máy chủ kiểm quyền từng lệnh (tài khoản chỉ xem nhận 403).
+
+Bốn tab: **Tổng quan** (nhiệt/ẩm, mô hình 3D, bơm/quạt, cảnh báo), **Điều khiển** (bơm, quạt, đèn, chế độ tự động, khóa an toàn, buzzer), **Lịch sử** (biểu đồ 30 phút, lệnh và ack, nhật ký), **Tài khoản** (thiết bị, cài app, thông báo).
+
+Mở trên điện thoại:
+
+| Cách | Lệnh / thao tác | Cài như app, thông báo |
+| --- | --- | --- |
+| Cùng máy (thử nhanh) | mở `http://localhost:3000/m/` | có |
+| Điện thoại Android qua cáp USB | bật gỡ lỗi USB, chạy `adb reverse tcp:3000 tcp:3000`, mở `http://localhost:3000/m/` trên điện thoại | có (localhost được coi là an toàn) |
+| Điện thoại cùng Wi-Fi | chạy máy chủ với `HTTP_HOST=0.0.0.0`, mở `http://<IP-máy-tính>:3000/m/` | chưa (HTTP không phải ngữ cảnh an toàn); cần HTTPS với chứng chỉ do bạn tự tạo (`HTTPS_PORT`, `TLS_CERT`, `TLS_KEY`) |
+
+> **Bảo mật:** `HTTP_HOST=0.0.0.0` mở trang đăng nhập cho cả mạng LAN. Trước đó hãy đổi mật khẩu 3 tài khoản mặc định bằng `node tools/user.js add <tên> <vai> <mật-khẩu-mới>`, không để mật khẩu mặc định.
+
+**Mô hình 3D** (`app/public/twin3d.js`) dùng Three.js r187 (MIT, đặt cục bộ trong `app/public/vendor/three/`, không tải từ CDN). Mô hình chuyển động theo telemetry thật: cánh quạt quay theo duty, hạt nước và ống tưới sáng khi bơm chạy, dải LED phát sáng/nháy, mực nước trong bình, màu kính và nền đổi theo nhiệt độ. Bấm vào từng bộ phận để xem thông tin mạch; có 4 góc nhìn. Cả trang web và app mobile dùng chung một mô-đun.
+
 ## 4. Các chức năng chính
 
 1. **Đo nhiệt độ & độ ẩm (DHT11)**: Đọc định kỳ, phát hiện mã lỗi (`E1 I2C`, `E2 DHT11`, `E3 Ngoài dải`), hiển thị trên LCD 16x2, lưu SQLite + CSV theo ngày, vẽ biểu đồ 30 phút.

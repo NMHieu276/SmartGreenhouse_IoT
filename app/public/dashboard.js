@@ -28,7 +28,7 @@ const display = (v) => (v === null || v === undefined || v === '' ? '--' : Strin
 
 export function readView() {
   const device = state.devices[current];
-  return { current, device, tele: device?.tele, connection: connectionState(state, device, streamOpen), pending };
+  return { current, device, tele: device?.tele, connection: connectionState(state, device, streamOpen), pending, rule: state.rule };
 }
 
 export function subscribeView(fn) {

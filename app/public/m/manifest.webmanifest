@@ -1,0 +1,18 @@
+{
+  "name": "Nhà kính IoT · Điều khiển",
+  "short_name": "Nhà kính",
+  "description": "Giám sát và điều khiển nhà kính thông minh Farm House từ điện thoại.",
+  "lang": "vi",
+  "start_url": "/m/",
+  "scope": "/m/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#197653",
+  "theme_color": "#197653",
+  "icons": [
+    { "src": "/m/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/m/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/m/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/m/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -4,6 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nhà kính IoT · Giám sát & Điều khiển</title>
 <link rel="stylesheet" href="/dashboard.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+<link rel="manifest" href="/m/manifest.webmanifest">
 <script type="module" src="/dashboard.js"></script>
 </head>
 <body>
@@ -217,7 +219,7 @@
     <aside class="twin-column" id="sec-twin" aria-labelledby="twinTitle">
       <section class="card twin-card">
         <div class="section-head">
-          <div><h2 id="twinTitle">Bản sao số 3D nhà kính</h2><p>Mô phỏng trực quan theo telemetry thực</p></div>
+          <div><h2 id="twinTitle">Bản sao số 3D nhà kính</h2><p>Mô hình 3D chuyển động theo telemetry thực</p></div>
           <span class="badge">TRỰC TIẾP</span>
         </div>
         <div class="viewport">
@@ -228,8 +230,9 @@
           <button data-cam="iso" class="on">Phối cảnh</button>
           <button data-cam="front">Chính diện</button>
           <button data-cam="side">Mặt bên</button>
+          <button data-cam="top">Từ trên xuống</button>
         </div>
-        <p class="twin-help">Kéo ngang để xoay nhà kính · Bấm vào từng bộ phận để xem thông tin mạch Farm House.</p>
+        <p class="twin-help">Kéo để xoay · cuộn hoặc chụm hai ngón để phóng to · bấm vào từng bộ phận để xem thông tin mạch Farm House.</p>
         <div class="inspection" aria-live="polite">
           <strong id="inspectTitle">Khám phá mô hình Farm House</strong>
           <p id="inspectText">Bấm lên Cảm biến DHT11, Đèn LED, Dải LED, Máy bơm, Quạt gió hoặc Bo mạch ESP32 trên mô hình.</p>
