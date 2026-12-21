@@ -474,6 +474,15 @@ function render() {
     if (!x || (!dirty.has(id) && document.activeElement !== $('#' + id))) $('#' + id).value = value ?? '';
   }
 
+  const cal = x?.cal || { t: 0, h: 0 };
+  const rawT = x?.t != null ? x.t - cal.t : null;
+  const rawH = x?.h != null ? x.h - cal.h : null;
+  $('#calRaw').textContent = rawT == null ? '--' : `${rawT.toFixed(1)} °C · ${rawH == null ? '--' : Math.round(rawH)} %`;
+  $('#calShown').textContent = x?.t == null ? '--' : `${x.t.toFixed(1)} °C · ${x.h == null ? '--' : Math.round(x.h)} %`;
+  $('#calOff').textContent = x ? `${cal.t > 0 ? '+' : ''}${(+cal.t).toFixed(1)} °C · ${cal.h > 0 ? '+' : ''}${(+cal.h).toFixed(1)} %` : '--';
+  $('#calBadge').textContent = !x ? '--' : x.cal ? (cal.t || cal.h ? 'ĐÃ BÙ' : 'CHƯA BÙ') : 'FIRMWARE CŨ';
+  $('#calBadge').classList.toggle('on', !!(cal.t || cal.h));
+
   const mode = d?.mode || 'manual';
   const usbUp = !!(state.usb?.connected && d?.via === 'usb');
   const httpUp = !!(state.http?.connected && d?.via === 'http');
@@ -668,9 +677,31 @@ const dutySlider = $('#dutySlider');
 dutySlider.oninput = () => { $('#dutyVal').textContent = dutySlider.value + '%'; };
 dutySlider.onchange = () => send({ duty: +dutySlider.value }, 'duty');
 $('#pStartHold').onclick = () => {
-  if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm (không tự dừng sau thời gian tối đa). Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
+  if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm. Để an toàn, thiết bị tự dừng sau 10 phút hoặc khi mất liên lạc quá 60 giây. Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
 };
 $('#pStop').onclick = () => send({ cmd: 'stop' }, 'stopPump');
+$('#calApply').onclick = () => {
+  const x = readView().tele;
+  if (!x || x.t == null) { feedback('Chưa có số đo để đối chiếu.', true); return; }
+  const cmd = {};
+  const cal = x.cal || { t: 0, h: 0 };
+  const refT = $('#calRefT').value.trim(), refH = $('#calRefH').value.trim();
+  if (refT !== '') {
+    if (!validNumber(refT, 0, 50, false)) { feedback('Nhiệt kế chuẩn phải từ 0 đến 50 °C.', true); return; }
+    cmd.calT = Math.round((+refT - (x.t - cal.t)) * 10) / 10;
+  }
+  if (refH !== '') {
+    if (x.h == null || !validNumber(refH, 0, 100, false)) { feedback('Ẩm kế chuẩn phải từ 0 đến 100 % và cảm biến phải có số đo độ ẩm.', true); return; }
+    cmd.calH = Math.round((+refH - (x.h - cal.h)) * 10) / 10;
+  }
+  if (!Object.keys(cmd).length) { feedback('Nhập số đọc của nhiệt kế và/hoặc ẩm kế chuẩn.', true); return; }
+  if ((cmd.calT != null && Math.abs(cmd.calT) > 10) || (cmd.calH != null && Math.abs(cmd.calH) > 30)) {
+    feedback('Độ lệch quá lớn (quá ±10 °C hoặc ±30 %): kiểm tra lại dụng cụ chuẩn và cách đặt cảm biến.', true);
+    return;
+  }
+  send(cmd, '');
+};
+$('#calReset').onclick = () => { if (confirm('Xóa hiệu chỉnh nhiệt độ và độ ẩm về 0?')) send({ calT: 0, calH: 0 }, ''); };
 $('#thSet').onclick = () => { if (numbersValid([['th', 0, 50, false]])) send({ th: +$('#th').value }, '', ['th']); };
 $('#cfgSet').onclick = () => {
   if (numbersValid([['duty', 1, 100, true], ['lim', 3, 300, true], ['cd', 0, 600, true]])) {

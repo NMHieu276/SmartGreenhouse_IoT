@@ -5,8 +5,17 @@
 <title>Nhà kính IoT · Giám sát & Điều khiển</title>
 <link rel="stylesheet" href="/dashboard.css">
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
-<link rel="manifest" href="/m/manifest.webmanifest">
+<meta name="theme-color" content="#197653">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/m/icons/icon.svg" type="image/svg+xml">
+<script>if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('SW', e));</script>
 <script type="module" src="/dashboard.js"></script>
+<script type="module">
+import { initExport, EXPORT_FIELDS } from '/export-ui.js';
+const root = document.getElementById('sec-export');
+root.querySelector('#exportForm').innerHTML = EXPORT_FIELDS + '<button class="primary" data-ex="go" type="button">Tải về</button>';
+initExport(root, () => document.getElementById('dev')?.value || '');
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -48,6 +57,7 @@
   <nav id="quicknav" aria-label="Chuyển nhanh đến mục">
     <a href="#sec-overview" class="on">Tổng quan</a>
     <a href="#sec-chart">Biểu đồ</a>
+    <a href="#sec-export">Xuất dữ liệu</a>
     <a href="#sec-control">Điều khiển</a>
     <a href="#sec-rule">Luật &amp; An toàn</a>
     <a href="#sec-cmds">Lệnh</a>
@@ -104,6 +114,14 @@
           <span id="meta">Chưa nhận được telemetry</span>
           <span>Tải CSV hôm nay <a id="csvT" aria-disabled="true">Cảm biến ↓</a><a id="csvE" aria-disabled="true">Sự kiện ↓</a></span>
         </div>
+      </section>
+
+      <section class="card" id="sec-export" aria-labelledby="exportTitle">
+        <div class="section-head">
+          <div><h2 id="exportTitle">Xuất dữ liệu đo</h2><p>Lưu ra tệp theo khoảng ngày để làm báo cáo (giờ theo máy chủ)</p></div>
+        </div>
+        <div class="export-form" id="exportForm"></div>
+        <p class="hint" data-ex="msg" role="status">Dữ liệu luôn được lưu tự động vào SQLite; tệp này chỉ là bản xuất.</p>
       </section>
 
       <div class="controls-grid" id="sec-control">
@@ -175,6 +193,31 @@
             <input id="th" type="number" min="0" max="50" step="0.5" data-control data-perm="configure" disabled>
             <button id="thSet" data-control data-perm="configure" disabled>Áp dụng</button>
           </div>
+        </section>
+      </div>
+
+      <div class="controls-grid" id="sec-cal">
+        <section class="card" aria-labelledby="calTitle">
+          <div class="section-head">
+            <div><h2 id="calTitle">Hiệu chuẩn cảm biến</h2><p>Đối chiếu với nhiệt kế và ẩm kế chuẩn, rồi bù độ lệch. Độ lệch được lưu trong ESP32 và giữ khi mất điện.</p></div>
+            <span id="calBadge" class="badge">--</span>
+          </div>
+          <div class="toggle-row"><span>Số đo thô của DHT11</span><b id="calRaw">--</b></div>
+          <div class="toggle-row"><span>Số đo đã hiệu chỉnh (đang hiển thị)</span><b id="calShown">--</b></div>
+          <div class="toggle-row"><span>Độ lệch đang bù</span><b id="calOff">--</b></div>
+          <div class="threshold">
+            <label for="calRefT">Nhiệt kế chuẩn (°C)</label>
+            <input id="calRefT" type="number" min="0" max="50" step="0.1" data-control data-perm="configure" disabled>
+          </div>
+          <div class="threshold">
+            <label for="calRefH">Ẩm kế chuẩn (%)</label>
+            <input id="calRefH" type="number" min="0" max="100" step="1" data-control data-perm="configure" disabled>
+          </div>
+          <div class="actions">
+            <button id="calApply" class="primary" data-control data-perm="configure" disabled>Đối chiếu &amp; áp dụng</button>
+            <button id="calReset" data-control data-perm="configure" disabled>Xóa hiệu chỉnh</button>
+          </div>
+          <p id="calHint" class="hint">Nhập số đọc trên dụng cụ chuẩn đặt cạnh cảm biến (để vài phút cho ổn định), để trống ô nào thì giữ nguyên đại lượng đó. Độ lệch = số chuẩn − số thô, giới hạn ±10 °C và ±30 %.</p>
         </section>
       </div>
 

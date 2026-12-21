@@ -1,0 +1,65 @@
+{
+  "started": "2026-12-21T07:00:49.219Z",
+  "dev": "esp32-01",
+  "http": {
+    "viewer_ledR": 403,
+    "viewer_start": 403,
+    "unauth_ledR": 401,
+    "operator_th": 403,
+    "operator_start_hold": 403,
+    "operator_calT": 403,
+    "viewer_audit": 403,
+    "operator_ledArray_ok": "applied",
+    "admin_audit": 200
+  },
+  "audit_tu_choi": [
+    {
+      "user": "xem",
+      "role": "viewer",
+      "action": "audit",
+      "result": "forbidden"
+    },
+    {
+      "user": "van-hanh",
+      "role": "operator",
+      "action": "configure",
+      "result": "forbidden"
+    },
+    {
+      "user": "van-hanh",
+      "role": "operator",
+      "action": "configure",
+      "result": "forbidden"
+    },
+    {
+      "user": "van-hanh",
+      "role": "operator",
+      "action": "configure",
+      "result": "forbidden"
+    },
+    {
+      "user": null,
+      "role": null,
+      "action": "control",
+      "result": "unauthenticated"
+    },
+    {
+      "user": "xem",
+      "role": "viewer",
+      "action": "control",
+      "result": "forbidden"
+    },
+    {
+      "user": "xem",
+      "role": "viewer",
+      "action": "control",
+      "result": "forbidden"
+    },
+    {
+      "user": null,
+      "role": null,
+      "action": "view",
+      "result": "unauthenticated"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "started": "2026-12-21T07:01:38.989Z",
+  "dev": "esp32-01",
+  "start": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxfle8-1e",
+    "status": "applied",
+    "reason": null,
+    "latency_ms": 155,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxfle8-1e\",\"status\":\"applied\",\"reason\":\"\",\"boot\":12,\"up_ms\":419176,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":0,\"fanDuty\":0,\"pump\":\"CHAY\",\"lock\":0}}"
+  },
+  "early_during_run": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxfnuf-1f",
+    "status": "rejected",
+    "reason": "dang CHAY",
+    "latency_ms": 332,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxfnuf-1f\",\"status\":\"rejected\",\"reason\":\"dang CHAY\",\"boot\":12,\"up_ms\":422536,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":0,\"fanDuty\":0,\"pump\":\"CHAY\",\"lock\":0}}"
+  },
+  "rest_during_cooldown": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxfxbo-1g",
+    "status": "rejected",
+    "reason": "dang nghi, con 10s",
+    "latency_ms": 380,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxfxbo-1g\",\"status\":\"rejected\",\"reason\":\"dang nghi, con 10s\",\"boot\":12,\"up_ms\":434863,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":0,\"fanDuty\":0,\"pump\":\"DUNG\",\"lock\":0}}"
+  },
+  "run_ms_device": 15004,
+  "wall_s_to_stop_event": 15.459,
+  "after_wait": {
+    "st": "DUNG",
+    "cool": 0
+  },
+  "fsm_events": [
+    {
+      "ms": 419151,
+      "msg": "FSM DUNG -> CHAY: lenh chay, duty 60%, toi da 15s"
+    },
+    {
+      "ms": 422533,
+      "msg": "FSM Giu CHAY, tu choi: dang CHAY"
+    },
+    {
+      "ms": 434155,
+      "msg": "FSM CHAY -> DUNG: het gio 15s, nghi 10s"
+    },
+    {
+      "ms": 434859,
+      "msg": "FSM Giu DUNG, tu choi: dang nghi, con 10s"
+    }
+  ]
+}

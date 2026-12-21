@@ -1,0 +1,42 @@
+@startuml
+' Sơ đồ phụ - Luật thông gió/làm mát tự động (không thuộc năm sơ đồ bắt buộc). Khớp app/rules.js, runRule() trong server.js.
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+title AD | Luật thong-gio-30-28 (ngưỡng 30/28 °C, dữ liệu cũ 15 s, giãn cách 10 s, lease 90 s)
+start
+:App nhận telemetry không phải bản gửi bù;
+if (Chế độ thiết bị = auto?) then (không)
+  :Bỏ qua (thủ công);
+  stop
+endif
+if (Thiết bị đang khóa an toàn, bơm LOI,\nhoặc auto cục bộ tại ESP32 đang bật?) then (có)
+  :Ghi rule_log (skip), dừng;
+  stop
+elseif (Dữ liệu cũ hơn 15 s hoặc cảm biến lỗi?) then (có)
+  :Ghi rule_log (skip), dừng;
+  stop
+endif
+if (t >= 30 °C?) then (có)
+  :Mong muốn BẬT làm mát (LED xanh + quạt);
+elseif (t <= 28 °C?) then (có)
+  :Mong muốn TẮT làm mát;
+else (28 < t < 30)
+  :Giữ nguyên (vùng trễ 2 °C);
+endif
+if (Mong muốn khác hiện tại?) then (có)
+  if (Đủ 10 s từ lệnh trước?) then (có)
+    :Gửi lệnh {ledG, fanDuty, src: auto, lease: 90};
+  else (chưa)
+    :Giữ (hold), chờ đủ giãn cách;
+  endif
+elseif (Đang bật do luật và đã 30 s chưa gia hạn?) then (có)
+  :Gửi lệnh gia hạn lease 90 s;
+else (không)
+  :Không làm gì;
+endif
+:Ghi rule_log;
+stop
+note right : Nếu app ngừng gia hạn (mất mạng, app tắt),\nESP32 tự tắt quạt khi hết lease 90 s.
+@enduml

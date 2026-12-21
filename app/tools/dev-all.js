@@ -1,17 +1,21 @@
 // Khởi chạy toàn bộ hệ thống (MQTT Broker + Web App + ESP32 Simulator) bằng 1 lệnh duy nhất.
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const APP_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT_DIR = path.join(APP_DIR, '..');
+// Có chứng chỉ máy chủ (đã chạy setup-secure.js) thì mở thêm HTTPS cổng 3443 cho điện thoại; HTTPS_PORT=-1 để tắt.
+const HAS_CERT = fs.existsSync(path.join(ROOT_DIR, 'mqtt_broker', 'tls', 'server.crt')) && fs.existsSync(path.join(ROOT_DIR, 'mqtt_broker', 'tls', 'server.key'));
+const EXTRA_ENV = HAS_CERT && process.env.HTTPS_PORT === undefined ? { HTTPS_PORT: '3443' } : {};
 
 function run(name, script, cwd, delayMs = 0) {
   setTimeout(() => {
     const child = spawn(process.execPath, [script], {
       cwd,
       stdio: 'inherit',
-      env: { ...process.env, SHOW_TEST_PASSWORDS: process.env.SHOW_TEST_PASSWORDS ?? '1' },
+      env: { ...process.env, ...EXTRA_ENV, SHOW_TEST_PASSWORDS: process.env.SHOW_TEST_PASSWORDS ?? '1' },
     });
     child.on('exit', (code) => {
       if (code !== null && code !== 0) console.error(`[${name}] exited with code ${code}`);

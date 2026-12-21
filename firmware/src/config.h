@@ -64,6 +64,8 @@
 #define KICK_MS         300
 #define RUN_LIMIT_S     15
 #define COOLDOWN_S      10
+#define HOLD_MAX_S      600  // trần thời gian của lệnh chạy liên tục (start_hold): hết thì tự dừng rồi nghỉ COOLDOWN_S
+#define HOLD_ORPHAN_S   60   // chạy liên tục mà mất liên lạc (MQTT rớt, không có lệnh từ USB/web) quá ngần này giây thì tự dừng
 #define FAULT_HOLD_MS   3000
 
 // ===== Giao tiếp USB Serial & MQTT =====

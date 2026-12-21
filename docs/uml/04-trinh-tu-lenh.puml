@@ -1,0 +1,60 @@
+@startuml
+' Sơ đồ 4/5 - Trình tự lệnh: kiểm quyền -> gửi -> thực thi -> ack / timeout / từ chối.
+' Khớp POST /api/cmd, issueCommand(), onAck(), scheduleAckTimeout() trong app/server.js và firmware (cmd_id trùng).
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+title SD-02 | Luồng lệnh điều khiển có kiểm quyền và xác nhận (cmd_id)
+hide footbox
+autonumber
+
+actor "Người vận hành" as U
+participant "Web / PWA" as UI
+participant "App server\nPOST /api/cmd/<dev>" as App
+database "commands + audit" as DB
+participant "MQTT broker" as B
+participant "ESP32" as N
+
+U -> UI : bấm nút (ví dụ chạy bơm 15 s)
+UI -> App : POST {"cmd":"start"}
+
+alt Chưa đăng nhập hoặc thiếu quyền (ví dụ viewer, hoặc operator gửi start_hold)
+  App -> DB : audit unauthenticated / forbidden
+  App --> UI : 401 / 403, không gửi xuống broker
+else Quạt hoặc LED xanh khi thiết bị đang ở chế độ auto
+  App -> DB : audit conflict_auto_mode
+  App --> UI : 409
+else Không có đường tới thiết bị
+  App --> UI : 503
+else Hợp lệ
+  App -> DB : lưu cmd_id, trạng thái pending, audit sent
+  App ->> B : PUBLISH vju/nhakinh/esp32-01/cmd (QoS 1)\n{cmd, cmd_id, src: "manual"}
+  App --> UI : 202 Accepted, giao diện hiện "Đang chờ xác nhận"
+  App -> App : hẹn giờ ACK_TIMEOUT 5 s
+  B ->> N : giao lệnh
+  alt cmd_id đã xử lý
+    N ->> B : PUBLISH ack {cmd_id, status: "duplicate"}
+  else Lệnh mới
+    N -> N : kiểm tra an toàn và FSM (khóa an toàn, đang nghỉ,\nđang LOI, cảm biến lỗi, lệnh sai)
+    alt Được phép
+      N -> N : thực thi (GPIO/PWM), cập nhật FSM
+      N ->> B : ack {cmd_id, status: "applied", state}
+    else Bị từ chối
+      N ->> B : ack {cmd_id, status: "rejected", reason}
+    end
+  end
+  B ->> App : ack
+  App -> DB : cập nhật status, ack_at, latency_ms
+  App ->> UI : SSE cmd, hiện "Đã xác nhận" / "Bị từ chối" / "Trùng lệnh"
+end
+
+opt Hết 5 s không có ack
+  App -> DB : status = timeout, "Chưa xác nhận"
+  App ->> UI : SSE cmd
+  UI -> App : người dùng bấm "Gửi lại" {"resend": cmd_id}
+  App -> DB : status = pending, audit resend
+  App ->> B : PUBLISH lại cùng cmd_id
+  note right of N : nếu thiết bị đã làm lần đầu,\nlần này chỉ trả duplicate
+end
+@enduml

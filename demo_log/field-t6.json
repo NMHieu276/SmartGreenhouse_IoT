@@ -1,0 +1,105 @@
+{
+  "started": "2026-12-21T07:02:52.907Z",
+  "dev": "esp32-01",
+  "steps": [
+    {
+      "label": "testT=31 (>= 30)",
+      "t_hien_thi": 31,
+      "src": "test",
+      "ledG": 1,
+      "fanDuty": 80,
+      "fan_by": "auto"
+    },
+    {
+      "label": "testT=29 (vùng trễ, giữ nguyên)",
+      "t_hien_thi": 29,
+      "src": "test",
+      "ledG": 1,
+      "fanDuty": 80,
+      "fan_by": "auto"
+    },
+    {
+      "label": "testT=27.5 (<= 28)",
+      "t_hien_thi": 27.5,
+      "src": "test",
+      "ledG": 0,
+      "fanDuty": 0,
+      "fan_by": "manual"
+    }
+  ],
+  "rule_log_moi_nhat": [
+    {
+      "at": "2026-12-21T07:03:17.317Z",
+      "decision": "mode",
+      "reason": "van-hanh chuyen auto -> manual; khong phat lai lenh cu",
+      "t": null
+    },
+    {
+      "at": "2026-12-21T07:03:17.303Z",
+      "decision": "hold",
+      "reason": "t=27.5 <= 28",
+      "t": 27.5
+    },
+    {
+      "at": "2026-12-21T07:03:16.607Z",
+      "decision": "hold",
+      "reason": "t=27.5 <= 28",
+      "t": 27.5
+    },
+    {
+      "at": "2026-12-21T07:03:16.456Z",
+      "decision": "off",
+      "reason": "t=27.5 <= 28",
+      "t": 27.5
+    },
+    {
+      "at": "2026-12-21T07:03:11.450Z",
+      "decision": "hold",
+      "reason": "28 < t=29 < 30: giu trang thai",
+      "t": 29
+    },
+    {
+      "at": "2026-12-21T07:03:09.170Z",
+      "decision": "hold",
+      "reason": "28 < t=29 < 30: giu trang thai",
+      "t": 29
+    },
+    {
+      "at": "2026-12-21T07:03:04.196Z",
+      "decision": "hold",
+      "reason": "28 < t=29 < 30: giu trang thai",
+      "t": 29
+    },
+    {
+      "at": "2026-12-21T07:02:59.161Z",
+      "decision": "hold",
+      "reason": "t=31 >= 30",
+      "t": 31
+    },
+    {
+      "at": "2026-12-21T07:02:58.310Z",
+      "decision": "hold",
+      "reason": "t=31 >= 30",
+      "t": 31
+    },
+    {
+      "at": "2026-12-21T07:02:58.229Z",
+      "decision": "on",
+      "reason": "t=31 >= 30",
+      "t": 31
+    },
+    {
+      "at": "2026-12-21T07:02:53.222Z",
+      "decision": "hold",
+      "reason": "t=26 <= 28",
+      "t": 26
+    },
+    {
+      "at": "2026-12-21T07:02:53.144Z",
+      "decision": "mode",
+      "reason": "van-hanh chuyen manual -> auto; khong phat lai lenh cu",
+      "t": null
+    }
+  ],
+  "note": "Số đo là giá trị thử (testT) đẩy qua đường điều khiển thật; không hơ nóng cảm biến."
+}

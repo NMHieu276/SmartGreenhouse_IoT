@@ -187,6 +187,12 @@
         <h2>Nhật ký thiết bị</h2>
         <ul id="evList" class="list"></ul>
       </article>
+      <article class="card" id="exportBox">
+        <h2>Xuất dữ liệu đo</h2>
+        <p class="hint">Lưu ra tệp CSV hoặc JSON theo khoảng ngày (giờ máy chủ).</p>
+        <div class="export-form"></div>
+        <p class="hint" data-ex="msg" role="status"></p>
+      </article>
     </section>
 
     <!-- ===== CÁ NHÂN ===== -->
@@ -207,6 +213,7 @@
           <button class="btn" id="btnInstall" hidden>Cài lên màn hình chính</button>
           <p class="hint" id="iosHint" hidden>Trên iPhone: bấm nút Chia sẻ rồi chọn "Thêm vào MH chính".</p>
           <button class="btn" id="btnNotify" hidden>Bật thông báo cảnh báo</button>
+          <button class="btn" id="btnServer" hidden>Đổi địa chỉ máy chủ</button>
         </div>
         <p class="fine" id="srvInfo"></p>
       </article>

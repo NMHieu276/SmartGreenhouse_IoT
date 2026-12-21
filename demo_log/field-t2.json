@@ -1,0 +1,61 @@
+{
+  "started": "2026-12-21T07:02:40.162Z",
+  "dev": "esp32-01",
+  "fault_cmd": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxgy0p-1s",
+    "status": "applied",
+    "reason": null,
+    "latency_ms": 79,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxgy0p-1s\",\"status\":\"applied\",\"reason\":\"\",\"boot\":12,\"up_ms\":482119,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":0,\"fanDuty\":0,\"pump\":\"CHAY\",\"lock\":0}}"
+  },
+  "during_fault": {
+    "code": 0,
+    "valid": true,
+    "pump": "CHAY",
+    "msg": "DUNG -> CHAY: lenh chay, duty 60%, toi da 15s"
+  },
+  "start_while_fault": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxh035-1t",
+    "status": "rejected",
+    "reason": "dang LOI",
+    "latency_ms": 274,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxh035-1t\",\"status\":\"rejected\",\"reason\":\"dang LOI\",\"boot\":12,\"up_ms\":484994,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":0,\"fanDuty\":0,\"pump\":\"LOI\",\"lock\":0}}"
+  },
+  "clear_cmd": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxh0c7-1u",
+    "status": "applied",
+    "reason": null,
+    "latency_ms": 32,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxh0c7-1u\",\"status\":\"applied\",\"reason\":\"\",\"boot\":12,\"up_ms\":485078,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":0,\"fanDuty\":0,\"pump\":\"LOI\",\"lock\":0}}"
+  },
+  "recovered": {
+    "code": 0,
+    "pump": "DUNG"
+  },
+  "events": [
+    {
+      "ms": 479896,
+      "lv": "I",
+      "msg": "FSM DUNG -> CHAY: lenh chay, duty 60%, toi da 15s"
+    },
+    {
+      "ms": 482793,
+      "lv": "E",
+      "msg": "FSM CHAY -> LOI: E2 DHT11: doc loi"
+    },
+    {
+      "ms": 484990,
+      "lv": "W",
+      "msg": "FSM Giu LOI, tu choi: dang LOI"
+    },
+    {
+      "ms": 486795,
+      "lv": "I",
+      "msg": "FSM LOI -> DUNG: het loi, con nghi 6s"
+    }
+  ],
+  "note": "Lỗi E2 được mô phỏng bằng lệnh testFault; chưa tháo dây DHT11 thật nên E1/E3 chưa đo."
+}

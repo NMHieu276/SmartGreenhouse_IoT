@@ -15,8 +15,12 @@ import { createUsbBridge, listSerialPorts } from './usb-bridge.js';
 import { createHttpBridge } from './http-bridge.js';
 import { startBrokerFromConfig } from '../mqtt_broker/broker.js';
 import { resolveMqtt } from './mqtt-config.js';
+import { openExporter, buildExport } from './export.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
+
+// Lời hứa bị từ chối mà không ai bắt (ví dụ gửi lệnh lúc broker vừa rớt) chỉ được ghi log, không làm sập máy chủ đang điều khiển bơm.
+process.on('unhandledRejection', (err) => console.error('Loi khong duoc xu ly:', err?.message || err));
 const MQTT = resolveMqtt('app');
 const MQTT_URL = MQTT.url;
 const BASE = (process.env.MQTT_BASE || 'vju/nhakinh').replace(/\/+$/, '');
@@ -174,6 +178,10 @@ function handleDeviceMessage(name, kind, rawOrObj, via = 'mqtt', packet = {}) {
     const text = Buffer.isBuffer(rawOrObj) ? rawOrObj.toString('utf8') : rawOrObj;
     try { data = JSON.parse(text); } catch { console.log(`[${name}] ${kind} khong phai JSON: ${text}`); return; }
   }
+  if (kind !== 'status' && (data === null || typeof data !== 'object' || Array.isArray(data))) {
+    console.log(`[${name}] ${kind} phai la JSON object, bo qua`);
+    return;
+  }
 
   if (kind === 'ack') return onAck(name, data, ts);
   if (kind === 'telemetry') {
@@ -205,7 +213,11 @@ client.on('message', (topic, buf, packet) => {
   if (!topic.startsWith(`${BASE}/`)) return;
   const [name, kind, extra] = topic.slice(BASE.length + 1).split('/');
   if (!name || name === '.' || name === '..' || extra !== undefined || !TOPIC_KINDS.includes(kind)) return;
-  handleDeviceMessage(name, kind, buf, 'mqtt', packet);
+  try {
+    handleDeviceMessage(name, kind, buf, 'mqtt', packet);
+  } catch (err) {
+    console.error(`Loi xu ly ban tin ${topic}: ${err.message}`);
+  }
 });
 
 // ===== Vòng lệnh có xác nhận (cmd_id + ack) =====
@@ -229,6 +241,17 @@ function scheduleAckTimeout(row) {
     console.log(`[${row.dev}] ${row.cmd_id} QUA HAN: chua xac nhan`);
     broadcast({ kind: 'cmd', dev: row.dev, data: appDb.getCommand(row.cmd_id) });
   }, ACK_TIMEOUT_MS));
+}
+
+// Gửi không được (broker rớt, cổng USB đóng...) thì không có ack nào đến để đóng lệnh: đánh dấu quá hạn ngay để giao diện cho gửi lại.
+async function publishOrFail(row) {
+  try {
+    await publishCmd(row);
+  } catch (err) {
+    appDb.setCommandStatus({ cmd_id: row.cmd_id, status: 'timeout', reason: `khong gui duoc: ${err.message}` });
+    broadcast({ kind: 'cmd', dev: row.dev, data: appDb.getCommand(row.cmd_id) });
+    throw err;
+  }
 }
 
 function publishCmd(row) {
@@ -257,7 +280,7 @@ async function issueCommand(name, cmd, who, src = 'manual') {
   const row = { cmd_id, dev: name, user: who.user, role: who.role, src, payload, created_at: Date.now() };
   appDb.insertCommand(row);
   broadcast({ kind: 'cmd', dev: name, data: appDb.getCommand(cmd_id) });
-  await publishCmd(row);
+  await publishOrFail(row);
   console.log(`[${name}] <- ${payload} (${who.user})`);
   return appDb.getCommand(cmd_id);
 }
@@ -266,7 +289,7 @@ async function resendCommand(id) {
   const row = appDb.getCommand(id);
   if (!row) return null;
   appDb.setCommandStatus({ cmd_id: id, status: 'pending', reason: `gui lai lan ${row.sends + 1}` });
-  await publishCmd(row);
+  await publishOrFail(row);
   broadcast({ kind: 'cmd', dev: row.dev, data: appDb.getCommand(id) });
   return appDb.getCommand(id);
 }
@@ -367,6 +390,7 @@ function readBody(req) {
     let s = '';
     req.on('data', (c) => { s += c; if (s.length > 4096) req.destroy(); });
     req.on('end', () => resolve(s));
+    req.on('close', () => resolve(s));
   });
 }
 
@@ -416,6 +440,14 @@ async function handler(req, res) {
   if (url.pathname === '/m/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     return fs.createReadStream(path.join(DIR, 'public', 'm', 'index.html')).pipe(res);
+  }
+
+  // CA công khai của nhóm (không chứa khóa bí mật): điện thoại tải về để tin chứng chỉ HTTPS, xem docs/cai-app.md.
+  if (url.pathname === '/ca.crt') {
+    const ca = path.join(DIR, '..', 'mqtt_broker', 'tls', 'ca.crt');
+    if (!fs.existsSync(ca)) return json(res, 404, { ok: false });
+    res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="nha-kinh-ca.crt"' });
+    return fs.createReadStream(ca).pipe(res);
   }
 
   if (url.pathname === '/api/login' && req.method === 'POST') {
@@ -468,6 +500,7 @@ async function handler(req, res) {
     res.write(`data: ${JSON.stringify({ kind: 'snapshot', ...snapshot() })}\n\n`);
     sseClients.add(res);
     req.on('close', () => sseClients.delete(res));
+    res.on('error', () => sseClients.delete(res));
     return;
   }
   if (url.pathname === '/api/devices') {
@@ -554,6 +587,11 @@ async function handler(req, res) {
     const action = actionFor(cmd);
     const s = guard(req, res, action, { dev: name, cmd });
     if (!s) return;
+    for (const [key, lim] of [['calT', 10], ['calH', 30]]) {
+      if (key in cmd && !(typeof cmd[key] === 'number' && Number.isFinite(cmd[key]) && Math.abs(cmd[key]) <= lim)) {
+        return json(res, 400, { ok: false, err: `${key} phai la so tu -${lim} den ${lim}` });
+      }
+    }
     if (('ledG' in cmd || 'fanDuty' in cmd) && modeOf(name) === 'auto') {
       appDb.audit({ user: s.user, role: s.role, ip: ipOf(req), action, dev: name, detail: JSON.stringify(cmd), result: 'conflict_auto_mode' });
       return json(res, 409, { ok: false, err: 'Quat / LED xanh dang do luat tu dong quan ly. Chuyen sang thu cong truoc.' });
@@ -613,6 +651,29 @@ async function handler(req, res) {
     return fs.createReadStream(f).pipe(res);
   }
 
+  // Xuất dữ liệu đo theo khoảng ngày: /api/export/<thiết bị>/<telemetry|events|status|commands|summary>?from=&to=&format=csv|json
+  if (parts[0] === 'api' && parts[1] === 'export' && parts[2] && parts[3] && req.method === 'GET') {
+    const s = guard(req, res, 'view', { dev: parts[2] });
+    if (!s) return;
+    const from = url.searchParams.get('from') || today();
+    const to = url.searchParams.get('to') || from;
+    const format = url.searchParams.get('format') || 'csv';
+    let exporter;
+    try {
+      exporter = openExporter(DB_FILE);
+      const out = buildExport(exporter, { dev: parts[2], kind: parts[3], from, to, format });
+      appDb.audit({ user: s.user, role: s.role, ip: ipOf(req), action: 'export', dev: parts[2], result: 'ok', detail: JSON.stringify({ kind: parts[3], from, to, format }) });
+      res.writeHead(200, { 'Content-Type': out.type, 'Content-Disposition': `attachment; filename="${out.filename}"`, 'Cache-Control': 'no-store' });
+      return res.end(out.body);
+    } catch (e) {
+      if (e instanceof RangeError) return json(res, 400, { ok: false, err: e.message });
+      console.error('Xuat du lieu loi:', e.message);
+      return json(res, 500, { ok: false, err: 'khong xuat duoc du lieu' });
+    } finally {
+      try { exporter?.close(); } catch {}
+    }
+  }
+
   const base = path.join(DIR, 'public');
   const file = path.join(base, ...parts);
   if (file.startsWith(base + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
@@ -631,7 +692,18 @@ if (fs.existsSync(DATA_DIR)) {
   }
 }
 
-const server = http.createServer(handler);
+// Một lỗi bất ngờ trong một yêu cầu chỉ được làm hỏng yêu cầu đó, không làm sập cả máy chủ.
+const safeHandler = (req, res) => {
+  handler(req, res).catch((err) => {
+    console.error(`Loi xu ly ${req.method} ${req.url}: ${err.message}`);
+    try {
+      if (!res.headersSent) json(res, 500, { ok: false, err: 'loi may chu' });
+      else res.end();
+    } catch {}
+  });
+};
+
+const server = http.createServer(safeHandler);
 server.listen(PORT, HTTP_HOST, async () => {
   console.log(`Giao dien: http://localhost:${server.address().port}`);
   if (process.env.USB_PORT) {
@@ -645,9 +717,12 @@ server.listen(PORT, HTTP_HOST, async () => {
 });
 
 if (HTTPS_PORT >= 0 && fs.existsSync(TLS_CERT) && fs.existsSync(TLS_KEY)) {
-  const secureServer = https.createServer({ cert: fs.readFileSync(TLS_CERT), key: fs.readFileSync(TLS_KEY) }, handler);
+  const secureServer = https.createServer({ cert: fs.readFileSync(TLS_CERT), key: fs.readFileSync(TLS_KEY) }, safeHandler);
   secureServer.listen(HTTPS_PORT, '0.0.0.0', () => {
-    const cn = new crypto.X509Certificate(fs.readFileSync(TLS_CERT)).subject.match(/CN=([^\n]+)/)?.[1];
-    console.log(`Giao dien qua mang (HTTPS): https://${cn}:${secureServer.address().port}`);
+    // In mọi địa chỉ IP có trong chứng chỉ (trừ vòng lặp) để biết mở bằng địa chỉ nào trên điện thoại.
+    const san = new crypto.X509Certificate(fs.readFileSync(TLS_CERT)).subjectAltName || '';
+    const ips = [...san.matchAll(/IP Address:([\d.]+)/g)].map((m) => m[1]).filter((ip) => !ip.startsWith('127.'));
+    const port = secureServer.address().port;
+    console.log(`Giao dien qua mang (HTTPS): ${ips.map((ip) => `https://${ip}:${port}/m/`).join('  ') || `cổng ${port}`}`);
   });
 }

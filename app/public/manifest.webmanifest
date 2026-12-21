@@ -1,0 +1,17 @@
+{
+  "name": "SmartGreenhouse IoT · Điều hành",
+  "short_name": "Nhà kính IoT",
+  "description": "Giám sát và điều khiển nhà kính thông minh Farm House trên máy tính.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#197653",
+  "theme_color": "#197653",
+  "icons": [
+    { "src": "/m/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/m/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/m/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/m/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

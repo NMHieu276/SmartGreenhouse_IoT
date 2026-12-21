@@ -1,0 +1,9 @@
+# Sinh ra khi build; CA công khai được chép từ mqtt_broker/tls/ca.crt lúc build
+.gradle/
+build/
+local.properties
+app/build/
+app/src/main/res/raw/
+*.apk
+*.keystore
+*.jks

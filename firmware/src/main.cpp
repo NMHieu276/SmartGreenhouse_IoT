@@ -75,7 +75,8 @@ struct JsonArgs : CmdArgs {
 };
 
 // ===== Trạng thái hệ thống =====
-float temperature = NAN, humidity = NAN;
+float temperature = NAN, humidity = NAN;   // số đo ĐÃ hiệu chỉnh (raw + calT/calH)
+float calT = 0, calH = 0;                  // độ lệch bù cho DHT11 (°C, %RH), lưu trong NVS để giữ khi mất điện
 bool ledR = false, ledG = false;
 int ledArray = 0;          // 0 = tắt, 1 = bật, 2 = nháy
 int fanDuty = 0;           // Quạt Motor 2 (0..100%)
@@ -216,8 +217,10 @@ void updateSensor() {
     sensCode = E_OK;
   }
   bool ok = sensCode == E_OK;
-  if (ok && h == 0x7FFF) { temperature = t / 10.0; humidity = NAN; }
-  else if (ok) { temperature = t / 10.0; humidity = h / 10.0; }
+  bool testOn = !isnan(testTemp) && !simFault;       // số đo thử nghiệm không bị cộng độ lệch
+  float ct = testOn ? 0.0f : calT, ch = testOn ? 0.0f : calH;
+  if (ok && h == 0x7FFF) { temperature = t / 10.0 + ct; humidity = NAN; }
+  else if (ok) { temperature = t / 10.0 + ct; humidity = constrain(h / 10.0 + ch, 0.0, 100.0); }
   fails = ok ? 0 : fails + 1;
   if (fails >= 5) temperature = humidity = NAN;
   if (!ok) return;
@@ -239,7 +242,8 @@ int duty = 60;
 uint32_t runLimit = RUN_LIMIT_S, cooldown = COOLDOWN_S, kickMs = KICK_MS;
 unsigned long stSince = 0, coolUntil = 0, kickUntil = 0;
 int cmdReq = 0, outDuty = -1;   // cmdReq: 1 = chay theo gio, 2 = dung, 3 = chay lien tuc (khong tu dung)
-bool holdRun = false;            // true khi dang chay lien tuc: bo qua gioi han runLimit
+bool holdRun = false;            // true khi dang chay lien tuc: bo qua gioi han runLimit (nhung van bi chan boi HOLD_MAX_S / HOLD_ORPHAN_S)
+unsigned long lastLinkMs = 0;    // lan cuoi con lien lac voi nguoi dieu khien: MQTT dang noi hoac vua nhan lenh tu USB/web
 char badCmd[48] = "";
 char stMsg[110] = "Khoi dong: tai tat (DUNG)";
 
@@ -293,6 +297,12 @@ void updatePumpFSM() {
   } else if (pst == ST_RUN && !holdRun && now - stSince >= runLimit * 1000UL) {
     coolUntil = now + cooldown * 1000UL;
     setPumpState(ST_STOP, "het gio %lus, nghi %lus", runLimit, cooldown);
+  } else if (pst == ST_RUN && holdRun && now - stSince >= HOLD_MAX_S * 1000UL) {
+    coolUntil = now + cooldown * 1000UL;
+    setPumpState(ST_STOP, "chay lien tuc het tran %lus, nghi %lus", (unsigned long)HOLD_MAX_S, cooldown);
+  } else if (pst == ST_RUN && holdRun && now - lastLinkMs >= HOLD_ORPHAN_S * 1000UL) {
+    coolUntil = now + cooldown * 1000UL;
+    setPumpState(ST_STOP, "mat lien lac %lus, tu dung", (unsigned long)HOLD_ORPHAN_S);
   } else if (pst == ST_FAULT && sensOk && now - stSince >= FAULT_HOLD_MS) {
     long left = (long)(coolUntil - now);
     if (left > 0) setPumpState(ST_STOP, "het loi, con nghi %lds", (left + 999) / 1000);
@@ -333,6 +343,22 @@ void IRAM_ATTR onButton() {
 }
 
 // ===== Xử lý lệnh =====
+bool parseSigned(const String &v, float lo, float hi, float &out) {
+  if (v.length() == 0 || v.length() > 8) return false;
+  char *end = nullptr;
+  float f = strtof(v.c_str(), &end);
+  if (end == v.c_str() || *end != 0 || isnan(f) || isinf(f) || f < lo || f > hi) return false;
+  out = f;
+  return true;
+}
+
+void saveCalibration() {
+  prefs.begin("nk", false);
+  prefs.putFloat("calT", calT);
+  prefs.putFloat("calH", calH);
+  prefs.end();
+}
+
 bool parseNum(const String &v, long lo, long hi, long &out) {
   if (v.length() == 0 || v.length() > 6) return false;
   for (char c : v) if (!isDigit(c)) return false;
@@ -369,10 +395,14 @@ void setFrom(CmdArgs &a) {
 }
 
 void ctrlFrom(CmdArgs &a, bool skipSet) {
+  lastLinkMs = millis();   // có lệnh đến từ MQTT, USB hoặc web: người điều khiển còn ở đó
   String bad;
+  bool calChanged = false;
+  const float oldCalT = calT, oldCalH = calH;
   for (int i = 0; i < a.count(); i++) {
     String k = a.key(i), v = a.val(i);
     long x;
+    float f;
     if (skipSet && isSetKey(k)) continue;
     if (k == "cmd" && v == "start") cmdReq = 1;
     else if (k == "cmd" && v == "start_hold") cmdReq = 3;
@@ -380,9 +410,21 @@ void ctrlFrom(CmdArgs &a, bool skipSet) {
     else if (k == "duty" && parseNum(v, 1, 100, x)) duty = x;
     else if (k == "lim" && parseNum(v, 3, 300, x)) runLimit = x;
     else if (k == "cd" && parseNum(v, 0, 600, x)) cooldown = x;
+    else if (k == "calT" && parseSigned(v, -10.0f, 10.0f, f)) { calT = lroundf(f * 10) / 10.0f; calChanged = true; }
+    else if (k == "calH" && parseSigned(v, -30.0f, 30.0f, f)) { calH = lroundf(f * 10) / 10.0f; calChanged = true; }
     else if (bad.isEmpty()) bad = k + "=" + v;
   }
+  if (calChanged) {
+    // Áp ngay vào số đo hiện tại để bản tin đi kèm không lệch với độ lệch mới (2 giây sau cảm biến mới tự đọc lại).
+    if (!isnan(temperature)) temperature += calT - oldCalT;
+    if (!isnan(humidity)) humidity = constrain(humidity + (calH - oldCalH), 0.0f, 100.0f);
+    saveCalibration();
+    logEvent('I', "Hieu chinh cam bien: nhiet do %+.1f C, do am %+.1f %%", calT, calH);
+    teleNow = true;
+  }
   if (bad.length()) {
+    bad.replace("\"", "'");   // lý do lỗi được ghép vào JSON của ack/telemetry: không để lọt dấu nháy kép và gạch chéo ngược
+    bad.replace("\\", "/");
     if (cmdReq == 1 || cmdReq == 3) cmdReq = 0;
     strlcpy(badCmd, bad.c_str(), sizeof(badCmd));
   }
@@ -410,7 +452,7 @@ const char *seenStatus(const char *id) {
 }
 
 String telemetryJson(uint32_t seq) {
-  char buf[860];
+  char buf[960];
   unsigned long now = millis();
   long coolLeft = (long)(coolUntil - now);
   long leaseLeft = fanAuto && ledG ? (long)(fanLeaseUntil - now) / 1000 : 0;
@@ -419,7 +461,7 @@ String telemetryJson(uint32_t seq) {
     "\"t\":%s,\"h\":%s,\"code\":%d,\"src\":\"%s\",\"ledR\":%d,\"ledG\":%d,\"ledArray\":%d,\"fanDuty\":%d,"
     "\"auto\":%d,\"th\":%.1f,\"song\":%d,\"rain\":%s,\"pump\":{\"st\":\"%s\",\"duty\":%d,\"out\":%d,\"lim\":%lu,\"cd\":%lu,\"el\":%lu,\"hold\":%d,"
     "\"cool\":%ld,\"msg\":\"%s\"},\"lock\":%d,\"fan\":{\"by\":\"%s\",\"lease\":%ld},"
-    "\"buf\":{\"n\":%d,\"max\":%d,\"drop\":%lu,\"replay\":%lu},\"period\":%lu,\"rssi\":%d,\"up\":%lu,\"rx\":%lu}",
+    "\"buf\":{\"n\":%d,\"max\":%d,\"drop\":%lu,\"replay\":%lu},\"period\":%lu,\"rssi\":%d,\"up\":%lu,\"rx\":%lu,\"cal\":{\"t\":%.1f,\"h\":%.1f}}",
     MQTT_DEVICE, bootNo, seq, now, (sensCode == E_OK && !isnan(temperature)) ? "true" : "false",
     isnan(temperature) ? "null" : String(temperature, 1).c_str(),
     isnan(humidity) ? "null" : String(humidity, 0).c_str(),
@@ -429,7 +471,7 @@ String telemetryJson(uint32_t seq) {
     ST_NAME[pst], duty, outDuty, runLimit, cooldown, pst == ST_RUN ? (now - stSince) / 1000 : 0UL, holdRun ? 1 : 0,
     coolLeft > 0 ? (coolLeft + 999) / 1000 : 0L, stMsg, safeLock,
     fanAuto ? "auto" : "manual", leaseLeft > 0 ? leaseLeft : 0L,
-    ringLen, BUF_N, bufDropped, bufReplayed, telePeriod / 1000, WiFi.RSSI(), now / 1000, mqttRx);
+    ringLen, BUF_N, bufDropped, bufReplayed, telePeriod / 1000, WiFi.RSSI(), now / 1000, mqttRx, calT, calH);
   return buf;
 }
 
@@ -548,6 +590,7 @@ void updateTelemetryAndMqtt() {
   unsigned long now = millis();
   bool due = teleNow || now - lastTele >= telePeriod;
   bool up = WiFi.status() == WL_CONNECTED && mqtt.connected();
+  if (up) lastLinkMs = now;
   if (due) {
     teleNow = false; lastTele = now;
     uint32_t s = ++seqNo;
@@ -637,6 +680,10 @@ void setup() {
   prefs.begin("nk", false);
   bootNo = prefs.getUShort("boot", 0) + 1;
   prefs.putUShort("boot", bootNo);
+  calT = prefs.getFloat("calT", 0);
+  calH = prefs.getFloat("calH", 0);
+  if (isnan(calT) || fabsf(calT) > 10) calT = 0;
+  if (isnan(calH) || fabsf(calH) > 30) calH = 0;
   prefs.end();
 
   pinMode(PIN_BUTTON, INPUT_PULLUP);

@@ -1,0 +1,33 @@
+@startuml
+' Sơ đồ 5/5 - Máy trạng thái bơm DUNG / CHAY / LOI. Khớp updatePumpFSM() trong firmware/src/main.cpp
+' (RUN_LIMIT_S 15, COOLDOWN_S 10, FAULT_HOLD_MS 3000 trong config.h).
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+title FSM | Máy bơm Motor 1: DUNG / CHAY / LOI
+
+[*] --> DUNG : khởi động, tải tắt
+
+state DUNG
+state CHAY
+state LOI
+
+DUNG --> CHAY : lệnh start hoặc start_hold, khi đủ cả 5 điều kiện:\nkhông khóa an toàn, hết thời gian nghỉ,\ncảm biến tốt và có số đo, không LOI, chưa CHAY
+CHAY --> DUNG : lệnh stop (dừng ngay, không phạt nghỉ)
+CHAY --> DUNG : start: chạy đủ lim = 15 s, rồi nghỉ cd = 10 s
+CHAY --> LOI : cảm biến lỗi (code khác 0) hoặc lệnh sai khi đang chạy\n(bơm tắt ngay, đặt nghỉ cd)
+DUNG --> LOI : cảm biến lỗi (code khác 0)
+LOI --> DUNG : cảm biến tốt và đã giữ LOI >= 3 s\n(thời gian nghỉ còn lại vẫn chặn lệnh chạy)
+
+DUNG : đầu ra 0 %, PWM tắt
+CHAY : đầu ra = duty (1..100 %), 300 ms đầu cho 100 % để khởi động
+CHAY : start: tự dừng sau lim; start_hold (chỉ admin): holdRun, tự dừng sau 10 phút hoặc khi mất liên lạc 60 s
+LOI : đầu ra 0 %, từ chối mọi lệnh chạy ("dang LOI")
+
+note bottom of DUNG
+  Ưu tiên an toàn: LOI và khóa an toàn thắng mọi lệnh.
+  Lệnh bị từ chối vẫn được ack "rejected" kèm lý do;
+  trạng thái giữ nguyên.
+end note
+@enduml

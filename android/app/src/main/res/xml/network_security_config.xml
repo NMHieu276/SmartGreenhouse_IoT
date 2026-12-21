@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- HTTPS: tin CA hệ thống và CA riêng của nhóm (res/raw/nha_kinh_ca, chép từ mqtt_broker/tls/ca.crt khi build). -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/nha_kinh_ca" />
+        </trust-anchors>
+    </base-config>
+    <!-- HTTP thường chỉ cho máy ảo Android (10.0.2.2 là máy tính chủ) khi thử. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

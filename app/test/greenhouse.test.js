@@ -59,6 +59,7 @@ test('RBAC: phân quyền viewer/operator/admin và khóa sau 5 lần sai mật 
   assert.equal(actionFor({ duty: 40, lim: 20, cd: 5 }), 'configure', 'giới hạn thời gian vẫn chỉ quản trị');
   assert.equal(actionFor({ cmd: 'start_hold' }), 'configure', 'chạy liên tục chỉ quản trị');
   assert.equal(actionFor({ th: 31 }), 'configure');
+  assert.equal(actionFor({ calT: -0.8, calH: -6 }), 'configure', 'hiệu chỉnh cảm biến chỉ quản trị');
 
   const h = hashPassword('mk-dung');
   assert.ok(verifyPassword('mk-dung', h) && !verifyPassword('mk-sai', h));

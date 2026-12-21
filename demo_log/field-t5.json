@@ -1,0 +1,24 @@
+{
+  "started": "2026-12-21T07:00:51.057Z",
+  "dev": "esp32-01",
+  "first": {
+    "http": 202,
+    "cmd_id": "esp32-01-mxwxejve-5",
+    "status": "applied",
+    "reason": null,
+    "latency_ms": 307,
+    "ack_payload": "{\"cmd_id\":\"esp32-01-mxwxejve-5\",\"status\":\"applied\",\"reason\":\"\",\"boot\":12,\"up_ms\":370680,\"state\":{\"ledR\":0,\"ledG\":0,\"ledArray\":1,\"fanDuty\":0,\"pump\":\"DUNG\",\"lock\":0}}"
+  },
+  "resend1_http": 202,
+  "after_resend1": {
+    "status": "duplicate",
+    "reason": "applied; lenh trung, khong thuc hien lai",
+    "sends": 2
+  },
+  "resend2_http": 202,
+  "after_resend2": {
+    "status": "duplicate",
+    "reason": "applied; lenh trung, khong thuc hien lai",
+    "sends": 3
+  }
+}

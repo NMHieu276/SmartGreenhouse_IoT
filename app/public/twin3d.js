@@ -10,19 +10,19 @@ export const PARTS = {
   ledG: ['LED báo xanh (D16)', 'Điều khiển qua transistor MMBT3904 (Q12). Chỉ báo trạng thái làm mát / thông gió.'],
   strip: ['Dải LED chiếu sáng (ARRAY_LED3 & 4)', 'Hai nhánh qua đệm N531 (U11, U12). Hỗ trợ 3 chế độ: Tắt / Bật / Nháy.'],
   pump: ['Máy bơm nước (MOTOR1)', 'Hai chân điều khiển qua IC cầu H 44950LITR (U2). Điều khiển PWM theo FSM an toàn DUNG / CHAY / LOI.'],
-  fan: ['Quạt thông gió (MOTOR2)', 'Hai chân điều khiển qua IC cầu H 44950LITR (U3). Điều chỉnh tốc độ PWM 0–100% theo luật 30/28°C hoặc thủ công.'],
+  fan: ['Quạt thông gió (MOTOR2)', 'Hai quạt đen đặt ở thành sau. Hai chân điều khiển qua IC cầu H 44950LITR (U3). Điều chỉnh tốc độ PWM 0–100% theo luật 30/28°C hoặc thủ công.'],
   board: ['Bo điều khiển trung tâm ESP32 + Uno R3', 'ESP32-DEVKITC-32E (U1) xử lý WiFi/MQTT/PWM/Web, kết hợp Uno R3 đọc DHT11 và cảm biến mưa, cùng màn hình LCD 16x2 I2C.'],
   lcd: ['Màn hình LCD 16x2 (I2C)', 'Hiển thị số đo ngay trên bo: dòng 1 là nhiệt độ và độ ẩm DHT11, dòng 2 là tình trạng mưa và máy bơm. Nối bus I2C chung với Uno R3, cập nhật mỗi giây.'],
-  rain: ['Cảm biến mưa YL-83', 'Tấm cảm biến đặt ngoài mái, tín hiệu tương tự đi vào Uno R3 (kênh ADC) rồi gửi sang ESP32 qua I2C. Giá trị càng cao thì tấm càng ướt; từ 30% trở lên tính là đang mưa.'],
+  rain: ['Cảm biến mưa YL-83', 'Tấm cảm biến đặt trên mái trên bốn trụ đồng, tín hiệu tương tự đi vào Uno R3 (kênh ADC) rồi gửi sang ESP32 qua I2C. Giá trị càng cao thì tấm càng ướt; từ 30% trở lên tính là đang mưa.'],
   buzzer: ['Còi báo Buzzer', 'Điều khiển bằng PWM (LEDC), phát giai điệu hoặc cảnh báo không chặn.'],
-  plant: ['Khu vực cây trồng & bình nước', 'Mực nước và hạt nước tưới là minh họa trực quan theo trạng thái chạy bơm thực tế.'],
+  plant: ['Bình nước & ống tưới', 'Hũ trong có nắp kim loại chứa nước, bơm hút rồi đẩy qua ống mềm chạy dọc mặt trước, buộc vào thanh đồng. Mực nước và hạt nước nhỏ giọt là minh họa trực quan theo trạng thái chạy bơm thực tế.'],
 };
 
 export const CAMERAS = {
-  iso: { pos: [6.4, 4.6, 7.4], target: [0, 1.0, 0] },
-  front: { pos: [0, 2.4, 11.6], target: [0, 1.2, 0] },
-  side: { pos: [11.4, 2.8, 0.6], target: [0, 1.2, 0] },
-  top: { pos: [0.01, 10.5, 0.4], target: [0, 0, 0] },
+  iso: { pos: [6.6, 4.8, 8.2], target: [0, 1.2, 0] },
+  front: { pos: [0, 2.8, 10.4], target: [0, 1.2, 0] },
+  side: { pos: [12.2, 3.0, 0.6], target: [0, 1.3, 0] },
+  top: { pos: [0.01, 11.2, 0.5], target: [0, 0, 0] },
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -114,27 +114,27 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
 
   // ---------- vật liệu ----------
   const M = {
-    ground: new THREE.MeshStandardMaterial({ color: '#cfe0cf', roughness: 1 }),
-    slab: new THREE.MeshStandardMaterial({ color: '#b7c1bc', roughness: 0.9 }),
-    frame: new THREE.MeshStandardMaterial({ color: '#dfe8e3', roughness: 0.35, metalness: 0.55 }),
-    soil: new THREE.MeshStandardMaterial({ color: '#5b4033', roughness: 1 }),
-    bedWall: new THREE.MeshStandardMaterial({ color: '#a77c5a', roughness: 0.8 }),
-    pot: new THREE.MeshStandardMaterial({ color: '#b6775a', roughness: 0.85 }),
-    stem: new THREE.MeshStandardMaterial({ color: '#2f7a4f', roughness: 0.8 }),
-    leaf: new THREE.MeshStandardMaterial({ color: '#2f9e60', roughness: 0.65 }),
-    pipe: new THREE.MeshStandardMaterial({ color: '#8fa4b2', roughness: 0.4, metalness: 0.3 }),
-    pipeOn: new THREE.MeshStandardMaterial({ color: '#3d9bd0', roughness: 0.3, metalness: 0.3, emissive: '#1b6ea0', emissiveIntensity: 0 }),
-    board: new THREE.MeshStandardMaterial({ color: '#26382f', roughness: 0.5 }),
-    boardTrim: new THREE.MeshStandardMaterial({ color: '#d4e3da', roughness: 0.5 }),
-    pump: new THREE.MeshStandardMaterial({ color: '#4d6a5f', roughness: 0.5, metalness: 0.25, emissive: '#000', emissiveIntensity: 1 }),
+    ground: new THREE.MeshStandardMaterial({ color: '#cfdccf', roughness: 1 }),
+    desk: new THREE.MeshStandardMaterial({ color: '#f3f5f4', roughness: 0.55 }),
+    frame: new THREE.MeshStandardMaterial({ color: '#d9dee0', roughness: 0.42, metalness: 0.25 }),
+    frameDS: new THREE.MeshStandardMaterial({ color: '#d9dee0', roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide }),
+    steel: new THREE.MeshStandardMaterial({ color: '#b9c1c5', roughness: 0.35, metalness: 0.4 }),
+    brass: new THREE.MeshStandardMaterial({ color: '#c8964a', roughness: 0.4, metalness: 0.45 }),
+    rubber: new THREE.MeshStandardMaterial({ color: '#1a1b1d', roughness: 0.9 }),
+    white: new THREE.MeshStandardMaterial({ color: '#f1f4f3', roughness: 0.45 }),
+    pipe: new THREE.MeshStandardMaterial({ color: '#ecf1f2', roughness: 0.35 }),
+    pipeOn: new THREE.MeshStandardMaterial({ color: '#8fd0f2', roughness: 0.3, emissive: '#1b78b0', emissiveIntensity: 0 }),
+    pcb: new THREE.MeshStandardMaterial({ color: '#1d7a45', roughness: 0.5 }),
+    pump: new THREE.MeshStandardMaterial({ color: '#b9c1c5', roughness: 0.4, metalness: 0.4, emissive: '#000', emissiveIntensity: 1 }),
     glass: new THREE.MeshPhysicalMaterial({ color: '#cfeee6', roughness: 0.05, transmission: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }),
-    glassEdge: new THREE.LineBasicMaterial({ color: '#88b6a0', transparent: true, opacity: 0.55 }),
-    tank: new THREE.MeshPhysicalMaterial({ color: '#dff0f8', roughness: 0.1, transparent: true, opacity: 0.28, depthWrite: false }),
-    water: new THREE.MeshStandardMaterial({ color: '#3a95cf', roughness: 0.15, transparent: true, opacity: 0.8 }),
-    dark: new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.6 }),
-    fanBlade: new THREE.MeshStandardMaterial({ color: '#6f857b', roughness: 0.4, metalness: 0.3 }),
+    glassEdge: new THREE.LineBasicMaterial({ color: '#7fb1c0', transparent: true, opacity: 0.6 }),
+    acrylic: new THREE.MeshPhysicalMaterial({ color: '#dff3ee', roughness: 0.1, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+    tank: new THREE.MeshPhysicalMaterial({ color: '#e3f2f7', roughness: 0.08, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }),
+    water: new THREE.MeshStandardMaterial({ color: '#3a95cf', roughness: 0.15, transparent: true, opacity: 0.78 }),
+    dark: new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.6 }),
+    fanBlade: new THREE.MeshStandardMaterial({ color: '#3c434a', roughness: 0.5, metalness: 0.2 }),
     sensor: new THREE.MeshStandardMaterial({ color: '#2d82b5', roughness: 0.5 }),
-    stripOff: new THREE.MeshStandardMaterial({ color: '#8ea298', roughness: 0.5, emissive: '#ffcf5a', emissiveIntensity: 0 }),
+    stripOff: new THREE.MeshStandardMaterial({ color: '#e7ece9', roughness: 0.5, emissive: '#ffcf5a', emissiveIntensity: 0 }),
     hit: new THREE.MeshBasicMaterial({ visible: false }),
   };
 
@@ -145,6 +145,7 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     m.castShadow = cast; m.receiveShadow = receive;
     return m;
   };
+  const SEE_THROUGH = (m) => m === M.glass || m === M.tank || m === M.acrylic;
   function tag(obj, key, hitSize) {
     obj.userData.key = key;
     keyRoots[key] = obj;
@@ -153,58 +154,84 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
       obj.add(h);
       pickables.push(h);
     }
-    obj.traverse((c) => { if (c.isMesh && c.material !== M.glass && c.material !== M.tank) pickables.push(c); });
+    obj.traverse((c) => { if (c.isMesh && !SEE_THROUGH(c.material)) pickables.push(c); });
   }
-  function pipeBetween(a, b, r = 0.045, mat = M.pipe) {
-    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
-    const len = va.distanceTo(vb);
-    const m = mk(new THREE.CylinderGeometry(r, r, len, 10), mat, { receive: false });
-    m.position.copy(va).add(vb).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+  const put = (parent, geo, mat, x, y, z, opt) => {
+    const m = mk(geo, mat, opt);
+    m.position.set(x, y, z);
+    parent.add(m);
     return m;
-  }
+  };
+  const acrylic = (parent, sx, sy, sz, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), M.acrylic);
+    m.position.set(x, y, z);
+    m.renderOrder = 5;
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), M.glassEdge));
+    parent.add(m);
+    return m;
+  };
 
-  // ---------- nền đất & sàn ----------
+  // ---------- bàn, chân đế, sàn đục lỗ ----------
+  const W = 3, D = 2, H = 2.2, R = 2.62; // nửa rộng, nửa sâu, cao tường, cao nóc (mái dốc thấp)
+  const FY = 0.4; // mặt tấm đế nhôm
   const ground = mk(new THREE.CircleGeometry(70, 64), M.ground, { cast: false });
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   const grid = new THREE.GridHelper(40, 40, '#b9cdbf', '#c6d8c9');
   grid.position.y = 0.005;
-  grid.material.transparent = true; grid.material.opacity = 0.5;
+  grid.material.transparent = true; grid.material.opacity = 0.4;
   scene.add(grid);
-  const slab = mk(new THREE.BoxGeometry(6.6, 0.16, 4.6), M.slab);
-  slab.position.y = 0.08;
+  const slab = mk(new THREE.BoxGeometry(10.4, 0.12, 6.8), M.desk);
+  slab.position.y = 0.06;
   scene.add(slab);
 
-  // ---------- khung & kính ----------
-  const W = 3, D = 2, H = 1.9, R = 2.95; // nửa rộng, nửa sâu, cao tường, cao nóc
+  const holes = canvasTexture(64, 64, (g, w, h) => {
+    g.fillStyle = '#d8dcde'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#6f777b'; g.beginPath(); g.arc(w / 2, h / 2, 10, 0, 7); g.fill();
+    g.fillStyle = '#eef1f2'; g.beginPath(); g.arc(w / 2 - 3, h / 2 - 3, 3.5, 0, 7); g.fill();
+  });
+  holes.tex.wrapS = holes.tex.wrapT = THREE.RepeatWrapping;
+  holes.tex.repeat.set(24, 16);
+
+  // ---------- khung nhôm & tấm acrylic ----------
   const house = new THREE.Group();
   scene.add(house);
-  const frameBox = (sx, sy, sz, x, y, z) => {
-    const m = mk(new THREE.BoxGeometry(sx, sy, sz), M.frame);
-    m.position.set(x, y, z);
-    house.add(m);
-    return m;
-  };
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) frameBox(0.1, H, 0.1, sx * W, 0.16 + H / 2, sz * D);
-  for (const x of [-1.5, 0, 1.5]) for (const sz of [-1, 1]) frameBox(0.07, H, 0.07, x, 0.16 + H / 2, sz * D);
-  for (const sz of [-1, 1]) frameBox(2 * W + 0.1, 0.07, 0.07, 0, 0.16 + H, sz * D);
-  for (const sx of [-1, 1]) frameBox(0.07, 0.07, 2 * D, sx * W, 0.16 + H, 0);
-  frameBox(2 * W + 0.1, 0.09, 0.09, 0, 0.16 + R, 0); // thanh nóc
+  const fbox = (sx, sy, sz, x, y, z, mat = M.frame) => put(house, new THREE.BoxGeometry(sx, sy, sz), mat, x, y, z);
+  const plate = put(house, new THREE.BoxGeometry(2 * W, 0.04, 2 * D), new THREE.MeshStandardMaterial({ map: holes.tex, roughness: 0.5, metalness: 0.4 }), 0, FY - 0.02, 0);
+  plate.receiveShadow = true;
+  for (const sz of [-1, 1]) fbox(2 * W + 0.12, 0.2, 0.12, 0, FY - 0.11, sz * D);
+  for (const sx of [-1, 1]) fbox(0.12, 0.2, 2 * D - 0.12, sx * W, FY - 0.11, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    put(house, new THREE.CylinderGeometry(0.08, 0.08, 0.07, 14), M.rubber, sx * (W - 0.1), 0.155, sz * (D - 0.1));
+    fbox(0.12, H + 0.21, 0.12, sx * W, FY - 0.21 + (H + 0.21) / 2, sz * D); // cột nhôm
+  }
+  for (const sz of [-1, 1]) fbox(2 * W + 0.12, 0.08, 0.1, 0, FY + H - 0.04, sz * D);
+  for (const sx of [-1, 1]) fbox(0.1, 0.08, 2 * D - 0.1, sx * W, FY + H - 0.04, 0);
+  fbox(2 * W + 0.1, 0.06, 0.06, 0, FY + R, 0); // thanh nóc
   const roofLen = Math.hypot(D, R - H);
   const roofAng = Math.atan2(R - H, D);
-  for (const x of [-W, -1.5, 0, 1.5, W]) {
+  for (const x of [-W, W]) {
     for (const sz of [-1, 1]) {
-      const rafter = frameBox(0.06, 0.06, roofLen, x, 0.16 + (H + R) / 2, sz * D / 2);
+      const rafter = fbox(0.06, 0.06, roofLen, x, FY + (H + R) / 2, sz * D / 2);
       rafter.rotation.x = sz * roofAng;
     }
+  }
+  // ke góc tam giác ở bốn góc đáy (như ảnh thật)
+  const tri = new THREE.Shape();
+  tri.moveTo(0, 0); tri.lineTo(0.42, 0); tri.lineTo(0, 0.42); tri.closePath();
+  const triGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.07, bevelEnabled: false });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const b = mk(triGeo, M.frameDS);
+    b.position.set(sx * (W - 0.06), FY, sz * (D - 0.06) - 0.035);
+    b.scale.x = -sx;
+    house.add(b);
   }
   // kính: 2 mặt dài, 2 đầu hồi tam giác, 2 mái dốc
   const glassGroup = new THREE.Group();
   house.add(glassGroup);
   for (const sz of [-1, 1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, H), M.glass);
-    p.position.set(0, 0.16 + H / 2, sz * D);
+    p.position.set(0, FY + H / 2, sz * D);
     glassGroup.add(p);
   }
   const gable = new THREE.Shape();
@@ -212,65 +239,45 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   for (const sx of [-1, 1]) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(2 * D, H), M.glass);
     wall.rotation.y = Math.PI / 2;
-    wall.position.set(sx * W, 0.16 + H / 2, 0);
+    wall.position.set(sx * W, FY + H / 2, 0);
     glassGroup.add(wall);
-    const tri = new THREE.Mesh(new THREE.ShapeGeometry(gable), M.glass);
-    tri.rotation.y = Math.PI / 2;
-    tri.position.set(sx * W, 0.16 + H, 0);
-    glassGroup.add(tri);
+    const gb = new THREE.Mesh(new THREE.ShapeGeometry(gable), M.glass);
+    gb.rotation.y = Math.PI / 2;
+    gb.position.set(sx * W, FY + H, 0);
+    glassGroup.add(gb);
   }
   for (const sz of [-1, 1]) {
     const roof = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, roofLen), M.glass);
     roof.rotation.x = -Math.PI / 2 + sz * roofAng;
-    roof.position.set(0, 0.16 + (H + R) / 2, sz * D / 2);
+    roof.position.set(0, FY + (H + R) / 2, sz * D / 2);
     glassGroup.add(roof);
   }
   glassGroup.renderOrder = 5;
+  const roofY = (z) => FY + H + (R - H) * (1 - Math.abs(z) / D); // cao độ mặt mái tại z
 
-  // ---------- luống cây ----------
-  const plants = [];
-  const leafGeo = new THREE.SphereGeometry(0.17, 12, 8);
-  leafGeo.scale(1, 0.28, 0.62);
-  const beds = new THREE.Group();
-  scene.add(beds);
-  for (const sz of [-1, 1]) {
-    const bed = mk(new THREE.BoxGeometry(5.2, 0.34, 0.95), M.bedWall);
-    bed.position.set(-0.25, 0.33, sz * 0.95);
-    beds.add(bed);
-    const soil = mk(new THREE.BoxGeometry(5.0, 0.06, 0.78), M.soil, { cast: false });
-    soil.position.set(-0.25, 0.51, sz * 0.95);
-    beds.add(soil);
-    for (let i = 0; i < 7; i++) {
-      const g = new THREE.Group();
-      g.position.set(-2.55 + i * 0.7, 0.53, sz * 0.95);
-      const stem = mk(new THREE.CylinderGeometry(0.022, 0.03, 0.4, 6), M.stem);
-      stem.position.y = 0.2;
-      g.add(stem);
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2 + i;
-        const leaf = mk(leafGeo, M.leaf);
-        leaf.position.set(Math.cos(a) * 0.14, 0.18 + (k % 3) * 0.1, Math.sin(a) * 0.14);
-        leaf.rotation.set(0, -a, 0.45);
-        g.add(leaf);
-      }
-      g.userData.phase = Math.random() * 6.28;
-      beds.add(g);
-      plants.push(g);
-    }
+  // ---------- 4 thanh đồng (cột đỡ) ----------
+  const rods = new THREE.Group();
+  scene.add(rods);
+  for (const [x, z] of [[-1.5, 0.95], [-1.1, 0.45], [0.05, 0.95], [1.8, 0.6]]) {
+    put(rods, new THREE.CylinderGeometry(0.035, 0.035, 1.6, 10), M.brass, x, FY + 0.8, z);
+    put(rods, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 10), M.brass, x, FY + 0.025, z);
   }
-  tag(beds, 'plant');
 
-  // ---------- bình nước, bơm, đường ống tưới ----------
+  // ---------- bình nước (hũ trong có nắp kim loại) ----------
   const tankGroup = new THREE.Group();
-  tankGroup.position.set(2.45, 0.16, -1.45);
-  const tankShell = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 28, 1, true), M.tank);
-  tankShell.position.y = 0.575;
+  tankGroup.position.set(-1.7, FY, -0.1);
+  const tankShell = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.3, 32, 1, true), M.tank);
+  tankShell.position.y = 0.65;
   tankShell.renderOrder = 6;
-  const tankBottom = mk(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 28), M.frame);
+  const tankBottom = mk(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), M.steel);
   tankBottom.position.y = 0.02;
-  const waterMesh = mk(new THREE.CylinderGeometry(0.4, 0.4, 1.1, 28), M.water, { cast: false });
+  const tankLid = mk(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 32), M.steel);
+  tankLid.position.y = 1.36;
+  const lidKnob = mk(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 24), M.steel);
+  lidKnob.position.y = 1.46;
+  const waterMesh = mk(new THREE.CylinderGeometry(0.4, 0.4, 1.1, 32), M.water, { cast: false });
   waterMesh.renderOrder = 4;
-  tankGroup.add(tankShell, tankBottom, waterMesh);
+  tankGroup.add(tankShell, tankBottom, tankLid, lidKnob, waterMesh);
   scene.add(tankGroup);
   tag(tankGroup, 'plant');
   let water = 76;
@@ -281,41 +288,46 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   };
   setWater(water);
 
+  // ---------- bơm: đầu bơm trắng + động cơ DC ----------
   const pumpGroup = new THREE.Group();
-  pumpGroup.position.set(1.55, 0.16, -1.45);
-  const pumpBody = mk(new THREE.BoxGeometry(0.5, 0.34, 0.34), M.pump);
-  pumpBody.position.y = 0.17;
-  const pumpMotor = mk(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 16), M.pump);
-  pumpMotor.rotation.z = Math.PI / 2; pumpMotor.position.set(-0.3, 0.17, 0);
-  const pumpLamp = mk(new THREE.SphereGeometry(0.045, 12, 8), new THREE.MeshStandardMaterial({ color: '#777', emissive: '#000' }), { cast: false });
-  pumpLamp.position.set(0.1, 0.38, 0.12);
-  pumpGroup.add(pumpBody, pumpMotor, pumpLamp);
+  pumpGroup.position.set(-0.75, FY, -0.6);
+  const pumpHead = mk(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 24), M.white);
+  pumpHead.rotation.z = Math.PI / 2; pumpHead.position.set(-0.22, 0.15, 0);
+  const nipple = mk(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 12), M.white);
+  nipple.position.set(-0.22, 0.3, 0);
+  const inlet = mk(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 12), M.white);
+  inlet.rotation.z = Math.PI / 2; inlet.position.set(-0.38, 0.15, 0);
+  const pumpMotor = mk(new THREE.CylinderGeometry(0.13, 0.13, 0.34, 24), M.pump);
+  pumpMotor.rotation.z = Math.PI / 2; pumpMotor.position.set(0.06, 0.15, 0);
+  const pumpFoot = mk(new THREE.BoxGeometry(0.62, 0.04, 0.2), M.dark);
+  pumpFoot.position.set(-0.04, 0.02, 0);
+  const pumpLamp = mk(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshStandardMaterial({ color: '#777', emissive: '#000' }), { cast: false });
+  pumpLamp.position.set(0.1, 0.3, 0);
+  pumpGroup.add(pumpHead, nipple, inlet, pumpMotor, pumpFoot, pumpLamp);
   scene.add(pumpGroup);
-  tag(pumpGroup, 'pump', [0.9, 0.55, 0.55]);
-  pumpGroup.children[pumpGroup.children.length - 1].position.set(-0.1, 0.2, 0);
+  tag(pumpGroup, 'pump', [0.85, 0.5, 0.45]);
+  pumpGroup.children[pumpGroup.children.length - 1].position.set(-0.05, 0.2, 0);
 
+  // ---------- ống tưới (hút từ bình, đẩy dọc mặt trước, buộc vào thanh đồng) ----------
   const pipes = new THREE.Group();
   scene.add(pipes);
   const pipeMeshes = [];
-  const addPipe = (a, b, r) => { const p = pipeBetween(a, b, r, M.pipe); pipes.add(p); pipeMeshes.push(p); return p; };
-  addPipe([2.1, 0.36, -1.45], [1.8, 0.36, -1.45], 0.05);
-  addPipe([1.3, 0.36, -1.45], [-2.7, 0.36, -1.45], 0.045);
-  addPipe([-2.7, 0.36, -1.45], [-2.7, 1.65, -1.45], 0.045);
-  addPipe([-2.7, 1.65, -1.45], [-2.7, 1.65, 1.45], 0.04);
-  const heads = [];
-  for (const sz of [-1, 1]) {
-    addPipe([-2.7, 1.65, sz * 0.95], [2.4, 1.65, sz * 0.95], 0.035);
-    for (let i = 0; i < 5; i++) {
-      const x = -2.1 + i * 1.1;
-      const head = mk(new THREE.CylinderGeometry(0.03, 0.05, 0.1, 10), M.dark, { receive: false });
-      head.position.set(x, 1.6, sz * 0.95);
-      pipes.add(head);
-      heads.push([x, 1.55, sz * 0.95]);
-    }
-  }
-  pipes.children.forEach((c) => { if (c.isMesh) c.castShadow = true; });
+  const hose = (pts, r) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.3);
+    const m = mk(new THREE.TubeGeometry(curve, pts.length * 10, r, 8, false), M.pipe, { receive: false });
+    pipes.add(m);
+    pipeMeshes.push(m);
+  };
+  hose([[-1.3, FY + 0.17, -0.22], [-1.2, FY + 0.15, -0.45], [-1.09, FY + 0.15, -0.6]], 0.04);
+  hose([
+    [-0.97, FY + 0.38, -0.6], [-0.97, FY + 0.78, -0.5], [-0.75, FY + 1.0, 0.0], [-0.2, FY + 0.9, 0.5],
+    [0.6, FY + 0.84, 0.6], [1.3, FY + 0.83, 0.6], [1.78, FY + 0.8, 0.6], [1.84, FY + 0.45, 0.62], [1.84, FY + 0.16, 0.62],
+  ], 0.045);
+  tag(pipes, 'plant');
+  const heads = [-0.1, 0.6, 1.2, 1.78].map((x) => [x, FY + 0.78, 0.6]); // điểm nhỏ giọt dọc ống
+  const FALL = 0.74;
 
-  // hạt nước: mỗi vòi có 14 hạt rơi xuống luống
+  // hạt nước: mỗi điểm có 14 hạt rơi xuống tấm đế
   const DROPS_PER = 14;
   const dropCount = heads.length * DROPS_PER;
   const dropPos = new Float32Array(dropCount * 3);
@@ -328,35 +340,51 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   drops.frustumCulled = false;
   scene.add(drops);
 
-  // ---------- quạt thông gió (tường phải) ----------
+  // ---------- hai quạt đen ở thành sau ----------
+  const FAN_Y = FY + 0.55, FAN_Z = -1.62, FAN_X = [-0.2, 0.36];
   const fanGroup = new THREE.Group();
-  fanGroup.position.set(W + 0.02, 1.35, 0);
-  fanGroup.rotation.y = Math.PI / 2;
-  const fanRing = mk(new THREE.TorusGeometry(0.5, 0.07, 12, 32), M.frame);
-  const fanHub = mk(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 16), M.dark);
-  fanHub.rotation.x = Math.PI / 2;
-  const fanRotor = new THREE.Group();
-  for (let i = 0; i < 4; i++) {
-    const blade = mk(new THREE.BoxGeometry(0.4, 0.16, 0.02), M.fanBlade);
-    blade.position.x = 0.25;
-    blade.rotation.x = 0.35;
-    const arm = new THREE.Group();
-    arm.rotation.z = (i * Math.PI) / 2;
-    arm.add(blade);
-    fanRotor.add(arm);
+  fanGroup.position.set(0, FAN_Y, FAN_Z);
+  const fanRotors = [];
+  for (const fx of FAN_X) {
+    const f = new THREE.Group();
+    f.position.x = fx;
+    f.add(mk(new THREE.BoxGeometry(0.5, 0.5, 0.14), M.dark));
+    const inner = mk(new THREE.CylinderGeometry(0.225, 0.225, 0.15, 28), new THREE.MeshStandardMaterial({ color: '#0b0c0e', roughness: 0.95 }), { cast: false });
+    inner.rotation.x = Math.PI / 2;
+    f.add(inner);
+    const rotor = new THREE.Group();
+    rotor.position.z = 0.05;
+    const hub = mk(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16), M.fanBlade);
+    hub.rotation.x = Math.PI / 2;
+    rotor.add(hub);
+    for (let i = 0; i < 7; i++) {
+      const blade = mk(new THREE.BoxGeometry(0.17, 0.085, 0.012), M.fanBlade, { cast: false });
+      blade.position.x = 0.14;
+      blade.rotation.x = 0.55;
+      const arm = new THREE.Group();
+      arm.rotation.z = (i * Math.PI * 2) / 7;
+      arm.add(blade);
+      rotor.add(arm);
+    }
+    f.add(rotor);
+    fanRotors.push(rotor);
+    fanGroup.add(f);
   }
-  const fanBack = mk(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 32), new THREE.MeshStandardMaterial({ color: '#cdd9d3', roughness: 0.5 }), { cast: false });
-  fanBack.rotation.x = Math.PI / 2; fanBack.position.z = -0.03;
-  fanGroup.add(fanRing, fanBack, fanHub, fanRotor);
-  house.add(fanGroup);
-  tag(fanGroup, 'fan', [1.2, 1.2, 0.5]);
+  scene.add(fanGroup);
+  tag(fanGroup, 'fan', [1.2, 0.6, 0.3]);
+  // dây quạt (đỏ/đen) xuống mặt đế
+  for (const [c, dx] of [['#c4352f', 0.03], ['#151515', -0.03]]) {
+    const w = mk(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }), { cast: false });
+    w.position.set(FAN_X[1] + 0.3 + dx, FAN_Y - 0.3, FAN_Z - 0.02);
+    scene.add(w);
+  }
 
-  // luồng gió thổi ra ngoài
+  // luồng gió thổi ra phía sau
   const AIR = 40;
   const airPos = new Float32Array(AIR * 3);
   const airT = new Float32Array(AIR);
   const airOff = new Float32Array(AIR * 2);
-  for (let i = 0; i < AIR; i++) { airT[i] = Math.random(); airOff[i * 2] = (Math.random() - 0.5) * 0.8; airOff[i * 2 + 1] = (Math.random() - 0.5) * 0.8; }
+  for (let i = 0; i < AIR; i++) { airT[i] = Math.random(); airOff[i * 2] = (Math.random() - 0.5) * 0.4; airOff[i * 2 + 1] = (Math.random() - 0.5) * 0.4; }
   const airGeo = new THREE.BufferGeometry();
   airGeo.setAttribute('position', new THREE.BufferAttribute(airPos, 3));
   const airMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.07, transparent: true, opacity: 0, depthWrite: false });
@@ -364,36 +392,48 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   air.frustumCulled = false;
   scene.add(air);
 
-  // ---------- bo mạch điều khiển ----------
+  // ---------- bo mạch (PCB xanh + Uno + ESP32 + LCD) trong khung acrylic ----------
   const boardGroup = new THREE.Group();
-  boardGroup.position.set(-2.35, 0, 1.55);
-  const post = mk(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), M.frame);
-  post.position.y = 0.66;
-  const box = mk(new THREE.BoxGeometry(1.5, 0.98, 0.26), M.board);
-  box.position.y = 1.42;
-  const trim = mk(new THREE.BoxGeometry(1.56, 0.04, 0.3), M.boardTrim);
-  trim.position.y = 1.93;
-  boardGroup.add(post, box, trim);
+  boardGroup.position.set(1.8, FY, -0.7);
+  acrylic(boardGroup, 1.75, 1.6, 0.03, 0, 0.8, -0.88);
+  acrylic(boardGroup, 0.03, 1.6, 1.8, -0.88, 0.8, 0);
+  acrylic(boardGroup, 0.03, 1.6, 1.8, 0.88, 0.8, 0);
+  acrylic(boardGroup, 1.75, 0.03, 1.8, 0, 0.7, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(boardGroup, new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), M.brass, sx * 0.6, 0.82, sz * 0.4);
+  const pcbGroup = new THREE.Group();
+  pcbGroup.position.set(0, 1.02, 0);
+  pcbGroup.rotation.x = 0.3; // nghiêng về phía người xem cho dễ đọc LCD
+  boardGroup.add(pcbGroup);
+  put(pcbGroup, new THREE.BoxGeometry(1.5, 0.04, 1.06), M.pcb, 0, 0, 0);
+  // Uno (xanh) + ESP32 (đen, hộp kim loại)
+  put(pcbGroup, new THREE.BoxGeometry(0.86, 0.04, 0.58), new THREE.MeshStandardMaterial({ color: '#2a79b8', roughness: 0.5 }), -0.1, 0.045, 0.2);
+  put(pcbGroup, new THREE.BoxGeometry(0.5, 0.03, 0.26), M.dark, 0.0, 0.09, 0.2);
+  put(pcbGroup, new THREE.BoxGeometry(0.26, 0.04, 0.18), M.steel, -0.08, 0.115, 0.2);
+  put(pcbGroup, new THREE.BoxGeometry(0.1, 0.05, 0.2), new THREE.MeshStandardMaterial({ color: '#e8ecef', roughness: 0.4 }), -0.5, 0.075, 0.2);
+  // khối đấu dây vặn vít (xanh lá) dọc mép trước và mép trái
+  const termMat = new THREE.MeshStandardMaterial({ color: '#2fae4a', roughness: 0.5 });
+  for (let i = 0; i < 5; i++) put(pcbGroup, new THREE.BoxGeometry(0.16, 0.1, 0.12), termMat, -0.58 + i * 0.22, 0.07, 0.46);
+  for (let i = 0; i < 3; i++) put(pcbGroup, new THREE.BoxGeometry(0.12, 0.1, 0.16), termMat, -0.7, 0.07, -0.05 + i * 0.22);
+  put(pcbGroup, new THREE.CylinderGeometry(0.05, 0.05, 0.12, 14), M.steel, 0.62, 0.08, 0.2);
+  // LCD 16x2 nằm trên bo (chữ đọc xuôi từ phía trước)
   const lcd = canvasTexture(512, 192, () => {});
-  const lcdBezel = mk(new THREE.BoxGeometry(1.3, 0.5, 0.04), M.dark, { cast: false });
-  lcdBezel.position.set(0, 1.6, 0.14);
-  boardGroup.add(lcdBezel);
-  const lcdMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.42), new THREE.MeshBasicMaterial({ map: lcd.tex }));
-  lcdMesh.position.set(0, 1.6, 0.165);
-  boardGroup.add(lcdMesh);
-  const mkLed = (color, x) => {
+  const lcdBezel = put(pcbGroup, new THREE.BoxGeometry(0.84, 0.035, 0.4), M.dark, 0.2, 0.06, -0.3, { cast: false });
+  const lcdMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.27), new THREE.MeshBasicMaterial({ map: lcd.tex }));
+  lcdMesh.rotation.x = -Math.PI / 2;
+  lcdMesh.position.set(0.2, 0.082, -0.3);
+  pcbGroup.add(lcdMesh);
+  const mkLed = (color, x, z) => {
     const mat = new THREE.MeshStandardMaterial({ color: '#3a4340', emissive: color, emissiveIntensity: 0 });
-    const m = mk(new THREE.SphereGeometry(0.06, 16, 12), mat, { cast: false });
-    m.position.set(x, 1.08, 0.14);
-    boardGroup.add(m);
+    const m = mk(new THREE.SphereGeometry(0.045, 16, 12), mat, { cast: false });
+    m.position.set(x, 0.07, z);
+    pcbGroup.add(m);
     return { mat, mesh: m, color: new THREE.Color(color) };
   };
-  const ledRed = mkLed('#ff3b30', -0.55);
-  const ledGreen = mkLed('#2fd567', -0.35);
-  const buzzMat = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: 0.5 });
-  const buzzer = mk(new THREE.CylinderGeometry(0.09, 0.09, 0.09, 20), buzzMat, { cast: false });
-  buzzer.rotation.x = Math.PI / 2; buzzer.position.set(0.55, 1.08, 0.17);
-  boardGroup.add(buzzer);
+  const ledRed = mkLed('#ff3b30', -0.62, -0.42);
+  const ledGreen = mkLed('#2fd567', -0.46, -0.42);
+  const buzzer = mk(new THREE.CylinderGeometry(0.07, 0.07, 0.09, 20), new THREE.MeshStandardMaterial({ color: '#17191c', roughness: 0.5 }), { cast: false });
+  buzzer.position.set(0.64, 0.08, -0.05);
+  pcbGroup.add(buzzer);
   scene.add(boardGroup);
   tag(boardGroup, 'board');
   // LED và buzzer là bộ phận riêng để bấm chọn
@@ -402,48 +442,55 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   pickables.push(lcdBezel, lcdMesh);
   for (const [k, o] of [['ledR', ledRed.mesh], ['ledG', ledGreen.mesh], ['buzzer', buzzer]]) {
     o.userData.key = k;
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), M.hit);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), M.hit);
     h.userData.key = k;
     o.add(h);
     pickables.push(o, h);
   }
   const waves = [0, 1, 2].map((i) => {
     const w = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.12, 32), new THREE.MeshBasicMaterial({ color: '#2f9e72', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
-    w.position.set(0.55, 1.08, 0.22);
-    boardGroup.add(w);
+    w.rotation.x = -Math.PI / 2;
+    w.position.set(0.64, 0.12, -0.05);
+    pcbGroup.add(w);
     w.userData.i = i;
     return w;
   });
 
-  // ---------- cảm biến DHT11 + nhãn số đo ----------
+  // ---------- cảm biến DHT11 trên tấm acrylic đứng + nhãn số đo ----------
   const sensorGroup = new THREE.Group();
-  sensorGroup.position.set(-2.35, 0, -1.55);
-  const sPole = mk(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8), M.frame);
-  sPole.position.y = 0.76;
-  const sBody = mk(new THREE.BoxGeometry(0.26, 0.34, 0.16), M.sensor);
-  sBody.position.y = 1.5;
-  const sGrill = mk(new THREE.BoxGeometry(0.2, 0.2, 0.02), new THREE.MeshStandardMaterial({ color: '#10405c', roughness: 0.9 }), { cast: false });
-  sGrill.position.set(0, 1.5, 0.09);
-  sensorGroup.add(sPole, sBody, sGrill);
+  sensorGroup.position.set(0.7, FY, 0.1);
+  acrylic(sensorGroup, 0.42, 1.8, 0.03, 0, 0.9, 0);
+  const sBoard = mk(new THREE.BoxGeometry(0.26, 0.36, 0.02), new THREE.MeshStandardMaterial({ color: '#1f6fb5', roughness: 0.5 }));
+  sBoard.position.set(0, 1.62, 0.03);
+  const sBody = mk(new THREE.BoxGeometry(0.2, 0.26, 0.1), M.sensor);
+  sBody.position.set(0, 1.66, 0.09);
+  sensorGroup.add(sBoard, sBody);
+  for (let i = 0; i < 5; i++) {
+    const slot = mk(new THREE.BoxGeometry(0.14, 0.012, 0.012), new THREE.MeshStandardMaterial({ color: '#0e3955', roughness: 0.9 }), { cast: false });
+    slot.position.set(0, 1.58 + i * 0.045, 0.145);
+    sensorGroup.add(slot);
+  }
+  const sLed = mk(new THREE.SphereGeometry(0.02, 10, 8), new THREE.MeshStandardMaterial({ color: '#7dff9c', emissive: '#18e07f', emissiveIntensity: 1.2 }), { cast: false });
+  sLed.position.set(0.09, 1.48, 0.05);
+  sensorGroup.add(sLed);
   const tagTex = canvasTexture(320, 110, () => {});
   const tagSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex.tex, depthTest: false, transparent: true }));
   tagSprite.scale.set(1.5, 0.52, 1);
-  tagSprite.position.set(0, 2.05, 0);
+  tagSprite.position.set(0, 2.25, 0);
   tagSprite.renderOrder = 20;
   sensorGroup.add(tagSprite);
   scene.add(sensorGroup);
-  tag(sensorGroup, 'sensor', [0.5, 0.7, 0.4]);
-  sensorGroup.children[sensorGroup.children.length - 1].position.y = 1.5;
+  tag(sensorGroup, 'sensor', [0.5, 0.6, 0.35]);
+  sensorGroup.children[sensorGroup.children.length - 1].position.y = 1.62;
 
-  // ---------- cảm biến mưa YL-83 (ngoài mái) + mưa rơi ----------
+  // ---------- cảm biến mưa YL-83 trên mái (4 trụ đồng) + mưa rơi ----------
   const RAIN_WET = 30; // % ướt từ ngưỡng này trở lên tính là đang mưa
   const rainGroup = new THREE.Group();
-  rainGroup.position.set(1.7, 0, 2.75);
-  const rMast = mk(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 8), M.frame);
-  rMast.position.y = 1.1;
+  rainGroup.position.set(1.8, roofY(0.6) - 0.02, 0.6);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(rainGroup, new THREE.CylinderGeometry(0.022, 0.022, 0.26, 8), M.brass, sx * 0.22, 0.13, sz * 0.15);
   const rPlateTex = canvasTexture(256, 180, (g, w, h) => {
-    g.fillStyle = '#5a3b2a'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#d9b36b'; g.lineWidth = 7; g.lineCap = 'round';
+    g.fillStyle = '#8c4a2b'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e3a073'; g.lineWidth = 7; g.lineCap = 'round';
     for (let i = 0; i < 9; i++) {
       const y = 18 + i * 18;
       g.beginPath();
@@ -453,23 +500,21 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     }
   });
   const rPlateMat = new THREE.MeshStandardMaterial({ map: rPlateTex.tex, roughness: 0.55, emissive: '#2b6fb0', emissiveIntensity: 0 });
-  const rPlate = mk(new THREE.BoxGeometry(0.52, 0.025, 0.37), rPlateMat);
-  rPlate.position.set(0, 2.28, 0); rPlate.rotation.x = -0.4;
-  const rModule = mk(new THREE.BoxGeometry(0.26, 0.2, 0.04), new THREE.MeshStandardMaterial({ color: '#1d4f91', roughness: 0.5 }));
-  rModule.position.set(0, 1.9, 0.07);
+  const rPlate = put(rainGroup, new THREE.BoxGeometry(0.52, 0.025, 0.37), rPlateMat, 0, 0.27, 0);
+  const rModule = put(rainGroup, new THREE.BoxGeometry(0.3, 0.04, 0.2), new THREE.MeshStandardMaterial({ color: '#1d4f91', roughness: 0.5 }), -0.52, 0.04, 0.05);
   const rLedMat = new THREE.MeshStandardMaterial({ color: '#3a4340', emissive: '#ff3b30', emissiveIntensity: 0 });
-  const rLed = mk(new THREE.SphereGeometry(0.025, 12, 8), rLedMat, { cast: false });
-  rLed.position.set(0.08, 1.9, 0.1);
-  rainGroup.add(rMast, rPlate, rModule, rLed);
+  put(rainGroup, new THREE.SphereGeometry(0.025, 12, 8), rLedMat, -0.45, 0.08, 0.1, { cast: false });
+  put(rainGroup, new THREE.BoxGeometry(0.08, 0.05, 0.08), M.dark, -0.58, 0.08, 0.05);
   const rainTagTex = canvasTexture(320, 110, () => {});
   const rainTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: rainTagTex.tex, depthTest: false, transparent: true }));
   rainTag.scale.set(0.95, 0.33, 1);
-  rainTag.position.set(0, 2.85, 0);
+  rainTag.position.set(0, 0.85, 0);
   rainTag.renderOrder = 20;
   rainGroup.add(rainTag);
   scene.add(rainGroup);
-  tag(rainGroup, 'rain', [0.8, 0.9, 0.6]);
-  rainGroup.children[rainGroup.children.length - 1].position.y = 2.1;
+  tag(rainGroup, 'rain', [1.3, 0.45, 0.5]);
+  rainGroup.children[rainGroup.children.length - 1].position.set(-0.2, 0.2, 0);
+  void rPlate; void rModule;
   const RAIN_N = compact ? 160 : 320;
   const rainPos = new Float32Array(RAIN_N * 3);
   const rainT = new Float32Array(RAIN_N);
@@ -485,13 +530,17 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   // ---------- dải LED chiếu sáng dưới mái ----------
   const stripGroup = new THREE.Group();
   const stripMeshes = [];
+  const stripY = roofY(0.55) - 0.1;
   for (const sz of [-1, 1]) {
-    const s = mk(new THREE.BoxGeometry(4.6, 0.06, 0.12), M.stripOff.clone(), { cast: false });
-    // bám dưới mái dốc: mái cao dần về giữa nên hạ y theo độ dốc
-    s.position.set(0, 0, sz * 0.55);
-    s.position.y = 0.16 + R - 0.12 - (Math.abs(sz * 0.55) * (R - H)) / D - 0.14;
+    const s = mk(new THREE.BoxGeometry(3.6, 0.05, 0.1), M.stripOff.clone(), { cast: false });
+    s.position.set(-0.3, stripY, sz * 0.55);
     stripGroup.add(s);
     stripMeshes.push(s);
+    // dây vàng chạy dọc mép dải đèn
+    const wire = mk(new THREE.CylinderGeometry(0.01, 0.01, 3.6, 6), new THREE.MeshStandardMaterial({ color: '#e9b44c', roughness: 0.7 }), { cast: false });
+    wire.rotation.z = Math.PI / 2;
+    wire.position.set(-0.3, stripY + 0.04, sz * 0.55 + 0.08);
+    stripGroup.add(wire);
   }
   scene.add(stripGroup);
   tag(stripGroup, 'strip', null);
@@ -500,23 +549,30 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   const stripGlows = [];
   for (const sz of [-1, 1]) {
     const l = new THREE.PointLight('#ffd681', 0, 7, 1.6);
-    l.position.set(0, stripMeshes[0].position.y - 0.2, sz * 0.55);
+    l.position.set(-0.3, stripY - 0.2, sz * 0.55);
     scene.add(l);
     stripLights.push(l);
-    for (const x of [-1.6, 0, 1.6]) {
+    for (const x of [-1.6, -0.3, 1.0]) {
       const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffd681', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
       g.scale.set(1.6, 1.6, 1);
-      g.position.set(x, stripMeshes[0].position.y - 0.05, sz * 0.55);
+      g.position.set(x, stripY - 0.05, sz * 0.55);
       scene.add(g);
       stripGlows.push(g);
     }
   }
   // vùng bấm rộng cho dải LED
-  const stripHit = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.5, 1.5), M.hit);
-  stripHit.position.set(0, stripMeshes[0].position.y, 0);
+  const stripHit = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.5, 1.5), M.hit);
+  stripHit.position.set(-0.3, stripY, 0);
   stripHit.userData.key = 'strip';
   stripGroup.add(stripHit);
   pickables.push(stripHit);
+
+  // ---------- nguồn adapter đen đặt ngoài bàn + dây cấp điện ----------
+  const adapter = put(scene, new THREE.BoxGeometry(1.15, 0.24, 0.6), M.dark, 4.05, 0.24, 0.9);
+  adapter.rotation.y = 0.12;
+  put(scene, new THREE.BoxGeometry(0.5, 0.01, 0.12), M.steel, 4.05, 0.365, 0.9, { cast: false }).rotation.y = 0.12;
+  const pwr = new THREE.CatmullRomCurve3([[3.45, 0.2, 0.85], [3.3, 0.16, 1.25], [3.15, 0.15, 1.0], [3.07, FY + 0.15, 0.7]].map((p) => new THREE.Vector3(...p)));
+  scene.add(mk(new THREE.TubeGeometry(pwr, 24, 0.03, 8), M.dark, { receive: false }));
 
   // ---------- chọn bộ phận ----------
   const selBox = new THREE.Box3Helper(new THREE.Box3(), '#1f9d6a');
@@ -525,7 +581,7 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
   selBox.renderOrder = 30;
   scene.add(selBox);
   let selected = '';
-  const rootsOf = (key) => (key === 'plant' ? [beds, tankGroup] : keyRoots[key] ? [keyRoots[key]] : []);
+  const rootsOf = (key) => (key === 'plant' ? [tankGroup, pipes] : keyRoots[key] ? [keyRoots[key]] : []);
   function fitSelection() {
     selBox.box.makeEmpty();
     for (const o of rootsOf(selected)) selBox.box.expandByObject(o);
@@ -612,8 +668,8 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     if (key === lastLcd) return;
     lastLcd = key;
     const { g, w, h } = lcd;
-    g.fillStyle = '#9fd18b'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1d3a1a';
+    g.fillStyle = '#c3d64a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2b360d';
     g.font = '700 52px ui-monospace, Consolas, monospace';
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(l1, 16, 56);
@@ -686,9 +742,9 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
           const i = h * DROPS_PER + k;
           dropT[i] = (dropT[i] + dt * (pumpRun ? 1.3 : 0.4)) % 1;
           const f = dropT[i];
-          const spread = f * 0.35;
+          const spread = f * 0.1;
           dropPos[i * 3] = heads[h][0] + Math.sin(i * 12.9) * spread;
-          dropPos[i * 3 + 1] = heads[h][1] - f * f * 1.02;
+          dropPos[i * 3 + 1] = heads[h][1] - f * f * FALL;
           dropPos[i * 3 + 2] = heads[h][2] + Math.cos(i * 7.7) * spread;
         }
       }
@@ -696,23 +752,17 @@ export function createTwin({ canvas, getView, onSelect, onStats, compact = false
     }
 
     // quạt: cánh quay theo duty, luồng gió thổi ra ngoài, cây đung đưa
-    fanAngle += dt * fanDuty * 0.2;
-    fanRotor.rotation.z = fanAngle;
+    fanAngle += dt * fanDuty * 0.25;
+    for (const r of fanRotors) r.rotation.z = fanAngle;
     airMat.opacity = lerp(airMat.opacity, fanDuty > 0 ? 0.55 : 0, 0.12);
     if (airMat.opacity > 0.02) {
       for (let i = 0; i < AIR; i++) {
         airT[i] = (airT[i] + dt * (0.25 + fanDuty / 120)) % 1;
-        airPos[i * 3] = W + 0.1 + airT[i] * 2.2;
-        airPos[i * 3 + 1] = 1.35 + airOff[i * 2 + 1] * (1 + airT[i] * 0.6);
-        airPos[i * 3 + 2] = airOff[i * 2] * (1 + airT[i] * 0.6);
+        airPos[i * 3] = FAN_X[i % 2] + airOff[i * 2] * (1 + airT[i] * 1.2);
+        airPos[i * 3 + 1] = FAN_Y + airOff[i * 2 + 1] * (1 + airT[i] * 1.2);
+        airPos[i * 3 + 2] = FAN_Z - 0.12 - airT[i] * 2.4;
       }
       airGeo.attributes.position.needsUpdate = true;
-    }
-    const sway = 0.02 + (fanDuty / 100) * 0.1;
-    M.leaf.color.set(pumpRun ? '#23a867' : '#2f9e60');
-    for (const g of plants) {
-      g.rotation.z = Math.sin(t * (1.2 + fanDuty / 40) + g.userData.phase) * sway;
-      g.rotation.x = Math.cos(t * 0.9 + g.userData.phase) * sway * 0.6;
     }
 
     // LED báo + dải LED

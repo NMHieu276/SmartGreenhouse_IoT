@@ -1,0 +1,42 @@
+@startuml
+' Sơ đồ 2/5 - Kiến trúc / triển khai. Khớp app/server.js, mqtt_broker/broker.js, app/tools/dev-all.js.
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+title DD | Kiến trúc và triển khai SmartGreenhouse_IoT
+
+node "Máy tính chạy dịch vụ (Windows/macOS/Linux, Node >= 22)" as PC {
+  component "MQTT broker tự viết (mqtt_broker/broker.js)\nTLS :8883 + tài khoản (scrypt) + ACL\nTCP :1883 chỉ khi MQTT_PLAIN=1, nghe 127.0.0.1" as Broker
+  component "App server (app/server.js)\nMQTT client, luật tự động, RBAC, API, SSE\nHTTP 127.0.0.1:3000, HTTPS :3443 (tùy chọn)" as App
+  database "app/data/mqtt.sqlite (WAL)\nmqtt_messages, commands, audit,\nrule_log, settings" as DB
+  database "CSV theo ngày\napp/data/<thiết bị>/" as CSV
+  component "Giả lập ESP32\n(app/tools/sim_esp32.js)" as Sim
+  component "Công cụ xuất\n(app/tools/export.js)" as Exp
+}
+
+node "Nhà kính: ESP32-DevKitC-32E (Farm House Rev 1.0.1)" as ESP {
+  component "firmware/ (PlatformIO)\nFSM bơm DUNG/CHAY/LOI, quạt PWM,\nLED, buzzer, nút nhấn, LCD 16x2,\nđệm 30 bản, cmd_id/ack" as FW
+}
+
+node "Arduino Uno R3 (I2C slave 0x08)" as Uno {
+  component "firmware/uno_dht/\nDHT11 (D8) + mưa YL-83 (A2)\ngói 6 byte" as UnoFW
+}
+
+node "Thiết bị người dùng" as Client {
+  component "Trình duyệt máy tính\n(web + PWA cài được)" as Web
+  component "Điện thoại: PWA /m/\n(cài CA của nhóm)" as Phone
+}
+
+FW -down-> UnoFW : I2C SDA 21 / SCL 22
+FW --> Broker : MQTT qua TLS 8883\n(telemetry, status, event, ack)
+Broker --> FW : cmd (QoS 1)
+Sim ..> Broker : MQTT (khi chưa có board)
+App <--> Broker : subscribe vju/nhakinh/+/...\npublish .../cmd
+App --> DB : lưu nguyên bản tin, lệnh, audit
+App --> CSV : telemetry, events
+Exp ..> DB : chỉ đọc
+Web --> App : HTTP localhost / HTTPS + SSE /stream
+Phone --> App : HTTPS :3443 + SSE /stream
+note bottom of App : Cầu dự phòng không qua broker:\nusb-bridge.js (cổng COM), http-bridge.js
+@enduml

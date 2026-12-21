@@ -9,13 +9,14 @@ const MQTT = resolveMqtt(NAME, { userEnv: 'SIM_USER', passEnv: 'SIM_PASS' });
 const URL_ = MQTT.url;
 const ST = ['DUNG', 'CHAY', 'LOI'];
 const BUF_N = 30, DEDUP_N = 16, FAN_LEASE_S = 90;
+const HOLD_MAX_S = Number(process.env.SIM_HOLD_MAX_S || 600);   // giống HOLD_MAX_S của firmware
 
 const s = {
   song: -1, t: 28.4, h: 64, ledR: 0, ledG: 0, ledArray: 0, fanDuty: 0,
   auto: 0, th: 30, pst: 0, duty: 60, lim: 15, cd: 10,
   since: 0, coolUntil: 0, msg: 'Khoi dong: tai tat (DUNG)', rx: 0,
   boot: Math.floor(Date.now() / 1000) % 65536, lock: 0, fanAuto: false,
-  leaseUntil: 0, testT: null, fault: 0, period: 5, seq: 0,
+  calT: 0, calH: 0, leaseUntil: 0, testT: null, fault: 0, period: 5, seq: 0,
   rain: 4, rainLeft: 0, testRain: null, // mưa: % ướt của tấm YL-83 (0 khô, 100 ướt đẫm)
 };
 const t0 = Date.now();
@@ -49,7 +50,8 @@ function setState(p, why) {
 }
 
 const code = () => (s.fault ? 2 : 0);
-const temp = () => (s.fault ? null : s.testT ?? s.t);
+const temp = () => (s.fault ? null : s.testT ?? Math.round((s.t + s.calT) * 10) / 10);
+const humid = () => Math.round(Math.min(100, Math.max(0, s.h + s.calH)));
 
 function fanSafety() {
   if (!s.fanAuto || !s.ledG) return;
@@ -91,9 +93,13 @@ function telemetry() {
     s.coolUntil = now + s.cd * 1000;
     setState(0, `het gio ${s.lim}s, nghi ${s.cd}s`);
   }
+  if (s.pst === 1 && s.hold && now - s.since >= HOLD_MAX_S * 1000) {
+    s.coolUntil = now + s.cd * 1000;
+    setState(0, `chay lien tuc het tran ${HOLD_MAX_S}s, nghi ${s.cd}s`);
+  }
   fanSafety();
   const seq = ++s.seq;
-  const rec = { dev: NAME, boot: s.boot, seq, up_ms: now - t0, ts: now, valid: !code(), t, h: s.fault ? null : s.h, code: code() };
+  const rec = { dev: NAME, boot: s.boot, seq, up_ms: now - t0, ts: now, valid: !code(), t, h: s.fault ? null : humid(), code: code() };
   if (!up()) {
     if (ring.length === BUF_N) { ring.shift(); dropped++; }
     ring.push(rec);
@@ -118,6 +124,7 @@ function telemetry() {
       msg: s.msg,
     },
     lock: s.lock,
+    cal: { t: s.calT, h: s.calH },
     fan: { by: s.fanAuto ? 'auto' : 'manual', lease: s.fanAuto && s.ledG ? Math.max(0, Math.round((s.leaseUntil - now) / 1000)) : 0 },
     buf: { n: ring.length, max: BUF_N, drop: dropped, replay: replayed },
     period: s.period,
@@ -146,6 +153,13 @@ function apply(c, isAuto) {
   if (isAuto && s.auto) return 'xung dot: auto tai node dang bat';
   if ('auto' in c) s.auto = +c.auto ? 1 : 0;
   if ('th' in c) s.th = +c.th;
+  for (const [k, lim] of [['calT', 10], ['calH', 30]]) {
+    if (k in c) {
+      const v = Number(c[k]);
+      if (Number.isFinite(v) && Math.abs(v) <= lim) s[k] = Math.round(v * 10) / 10;
+      else R(`${k} phai tu -${lim} den ${lim}`);
+    }
+  }
   if (!s.auto) {
     if ('ledR' in c) s.ledR = +c.ledR ? 1 : 0;
     if ('ledG' in c) s.ledG = +c.ledG ? 1 : 0;

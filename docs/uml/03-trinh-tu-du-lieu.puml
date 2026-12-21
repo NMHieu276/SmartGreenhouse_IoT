@@ -1,0 +1,50 @@
+@startuml
+' Sơ đồ 3/5 - Trình tự dữ liệu: cảm biến -> truyền -> lưu -> hiển thị, kèm xử lý dữ liệu lỗi.
+' Khớp firmware/src/main.cpp (telemetry) và handleDeviceMessage() trong app/server.js.
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+title SD-01 | Luồng dữ liệu đo: cảm biến -> broker -> app -> SQLite/CSV -> giao diện
+hide footbox
+autonumber
+
+participant "DHT11 / Uno R3\n(I2C 0x08 hoặc GPIO)" as S
+participant "ESP32 firmware" as N
+participant "MQTT broker\n(TLS 8883)" as B
+participant "App server" as App
+database "SQLite + CSV" as DB
+participant "Web / PWA\n(SSE)" as UI
+
+N -> S : đọc nhiệt độ, độ ẩm, mưa
+S --> N : t, h, rain hoặc không phản hồi
+N -> N : đặt mã lỗi code (0 = tốt, E1 I2C, E2 DHT11, E3 ngoài dải)\nseq++, cập nhật LCD
+
+alt Đang kết nối broker
+  N ->> B : PUBLISH vju/nhakinh/esp32-01/telemetry\n{boot, seq, t, h, code, pump, rain, buf, rssi}
+  B ->> App : chuyển bản tin
+  App -> DB : lưu nguyên bản tin (mqtt_messages), kể cả bản lỗi
+  alt Không phải JSON
+    App -> App : ghi log, bỏ qua, không đổi trạng thái hiển thị
+  else JSON hợp lệ, không có replay
+    App -> DB : ghi CSV theo ngày
+    App -> App : cập nhật bộ nhớ gần nhất và chuỗi 30 phút
+    App ->> UI : SSE telemetry
+    opt Thiết bị ở chế độ auto
+      App -> App : chạy luật (xem sơ đồ 06)
+    end
+    alt code khác 0 (cảm biến lỗi)
+      UI -> UI : hiện mã lỗi, bỏ số đo, bơm chuyển LOI ở ESP32
+    end
+  end
+else Mất mạng hoặc mất broker
+  N -> N : đưa bản tin vào vòng đệm (30 bản, đè bản cũ nhất,\nđếm buf.drop)
+  ... mạng trở lại, kết nối lại sau mỗi 10 s ...
+  N ->> B : PUBLISH telemetry {boot, seq, replay: 1}
+  B ->> App : bản gửi bù
+  App -> DB : lưu nguyên bản tin
+  App ->> UI : SSE replay (không ghi đè số đo hiện tại, không vào CSV)
+end
+
+N ->> B : PUBLISH status "online" (retain); Last Will "offline" khi mất đột ngột
+@enduml

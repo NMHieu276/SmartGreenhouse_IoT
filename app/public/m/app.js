@@ -2,6 +2,7 @@
 // Mọi lệnh đều đi qua POST /api/cmd/<thiết bị>: máy chủ kiểm quyền và ESP32 phải ack đúng cmd_id mới tính là đã xác nhận.
 import { applyMessage, connectionState, controlAllowed } from '/ui-state.js';
 import { createTwin, PARTS, webglAvailable } from '/twin3d.js';
+import { initExport, EXPORT_FIELDS } from '/export-ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -113,7 +114,12 @@ function onDeviceChanged() {
   renderCmds();
   loadCmds();
 }
-$('#devSel').onchange = (e) => { current = e.target.value; onDeviceChanged(); render(); };
+{
+  const box = $('#exportBox');
+  box.querySelector('.export-form').innerHTML = EXPORT_FIELDS + '<button class="btn primary" data-ex="go" type="button">Tải về</button>';
+  initExport(box, () => current || '');
+}
+$('#devSel').onchange =(e) => { current = e.target.value; onDeviceChanged(); render(); };
 
 async function loadCmds() {
   const dev = current;
@@ -228,7 +234,7 @@ const dutySlider = $('#dutySlider');
 dutySlider.oninput = () => { $('#dutyVal').textContent = dutySlider.value + '%'; };
 dutySlider.onchange = () => send({ duty: +dutySlider.value }, 'duty');
 $('#pStartHold').onclick = () => {
-  if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm. Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
+  if (confirm('Bơm sẽ chạy liên tục đến khi bạn bấm Dừng bơm. Để an toàn, thiết bị tự dừng sau 10 phút hoặc khi mất liên lạc quá 60 giây. Tiếp tục?')) send({ cmd: 'start_hold' }, 'startHold');
 };
 $('#pStop').onclick = () => send({ cmd: 'stop' }, 'stopPump');
 $('#qPump').onclick = () => (isRun() ? send({ cmd: 'stop' }, 'stopPump') : send({ cmd: 'start' }, 'start'));
@@ -598,6 +604,7 @@ function setupApp() {
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('#btnInstall').hidden = false; });
 addEventListener('appinstalled', () => { installEvent = null; $('#btnInstall').hidden = true; toast('Đã cài ứng dụng.'); });
 $('#btnInstall').onclick = async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(() => {}); installEvent = null; $('#btnInstall').hidden = true; };
+if (window.GhsAndroid?.changeServer) { $('#btnServer').hidden = false; $('#btnServer').onclick = () => window.GhsAndroid.changeServer(); }
 $('#btnNotify').onclick = async () => {
   const res = await Notification.requestPermission();
   toast(res === 'granted' ? 'Đã bật thông báo cảnh báo khi app chạy nền.' : 'Thông báo chưa được cho phép.', res !== 'granted');

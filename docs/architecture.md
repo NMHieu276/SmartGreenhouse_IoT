@@ -8,6 +8,8 @@ Tài liệu TH01 xác định hai họ vi điều khiển trong mô hình nhà k
 
 ### Bảng chân kết nối chi tiết (Schematic trang 4)
 
+> Bảng này là số chân theo **sơ đồ nguyên lý (bài TH01)**, tức `BOARD_PROFILE_LAB_KIT 0`. Mô hình thật dùng bộ chân kit Lab (`=1`: DHT 14, I2C 33/32, LED 26/27, dải LED 12/13, bơm 15/17 kích mức thấp, còi 21). Bảng so sánh hai bộ nằm ở `README.md` mục 1.
+
 | Nhóm | Ký hiệu mạch | Chân ESP32 | Linh kiện trung gian | Đầu nối / Tải |
 |---|---|---|---|---|
 | Cảm biến nhiệt/ẩm | `DATA_RH` | GPIO 23 | Trở kéo lên `R27` | Cảm biến `DHT11` (giao tiếp 1 dây) |
@@ -22,17 +24,17 @@ Tài liệu TH01 xác định hai họ vi điều khiển trong mô hình nhà k
 
 > **Lưu ý thiết kế mạch**: Không nối trực tiếp tải công suất (máy bơm, quạt, dải LED) vào chân GPIO của ESP32 vì dòng ra tối đa mỗi GPIO chỉ khoảng ~12–40 mA ở mức logic 3.3V. Tải phải đi qua transistor (`MMBT3904`), IC đệm (`N531`) hoặc mạch cầu H (`44950LITR`) dùng nguồn tải riêng.
 
-## 2. Giao thức Topic MQTT (`BASE = nhakinh`)
+## 2. Giao thức Topic MQTT (`BASE = vju/nhakinh`)
 
 Với mỗi thiết bị `<dev>` (ví dụ `esp32-01`):
 
 | Topic | Chiều | QoS / Retain | Nội dung |
 |---|---|---|---|
-| `nhakinh/<dev>/status` | Device → Broker | QoS 1, Retain | `"online"` khi kết nối; `"offline"` qua Last Will & Testament khi mất kết nối đột ngột |
-| `nhakinh/<dev>/telemetry` | Device → Broker | QoS 0 | JSON chu kỳ (mặc định 5s): `t`, `h`, `code`, `ledR`, `ledG`, `ledArray`, `fanDuty`, `auto`, `th`, `pump{st,duty,out,lim,cd,el,cool,msg}`, `lock`, `fan{by,lease}`, `buf`, `seq`, `boot` |
-| `nhakinh/<dev>/event` | Device → Broker | QoS 0 | Nhật ký sự kiện mức `B`/`I`/`W`/`E` |
-| `nhakinh/<dev>/cmd` | App → Device | QoS 1 | Lệnh JSON kèm `cmd_id`, `src` (`manual`/`auto`), `lease` |
-| `nhakinh/<dev>/ack` | Device → App | QoS 1 | `{"cmd_id","status":"applied|rejected|duplicate","reason","state"}` |
+| `vju/nhakinh/<dev>/status` | Device → Broker | QoS 1, Retain | `"online"` khi kết nối; `"offline"` qua Last Will & Testament khi mất kết nối đột ngột |
+| `vju/nhakinh/<dev>/telemetry` | Device → Broker | QoS 0 | JSON chu kỳ (mặc định 5s): `t`, `h`, `code`, `ledR`, `ledG`, `ledArray`, `fanDuty`, `auto`, `th`, `pump{st,duty,out,lim,cd,el,cool,msg}`, `lock`, `fan{by,lease}`, `buf`, `seq`, `boot` |
+| `vju/nhakinh/<dev>/event` | Device → Broker | QoS 0 | Nhật ký sự kiện mức `B`/`I`/`W`/`E` |
+| `vju/nhakinh/<dev>/cmd` | App → Device | QoS 1 | Lệnh JSON kèm `cmd_id`, `src` (`manual`/`auto`), `lease` |
+| `vju/nhakinh/<dev>/ack` | Device → App | QoS 1 | `{"cmd_id","status":"applied|rejected|duplicate","reason","state"}` |
 
 ## 3. Phân quyền RBAC trên App
 

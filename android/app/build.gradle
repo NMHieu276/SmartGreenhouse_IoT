@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'vn.vju.nhakinh'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'vn.vju.nhakinh'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Chứng chỉ CA công khai của nhóm được đóng vào app để điện thoại tin chứng chỉ máy chủ mà không phải cài tay.
+// Chỉ chép ca.crt (công khai). ca.key không bao giờ vào đây.
+def caSrc = file('../../mqtt_broker/tls/ca.crt')
+tasks.register('copyCa', Copy) {
+    from(caSrc) { rename { 'nha_kinh_ca.crt' } }
+    into 'src/main/res/raw'
+    doFirst {
+        if (!caSrc.exists()) {
+            throw new GradleException('Chua co mqtt_broker/tls/ca.crt. Chay: node mqtt_broker/tools/setup-secure.js')
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn 'copyCa' }
