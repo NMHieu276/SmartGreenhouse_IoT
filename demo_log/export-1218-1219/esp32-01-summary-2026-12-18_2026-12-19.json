@@ -1,0 +1,132 @@
+{
+  "dev": "esp32-01",
+  "from": "2026-12-18",
+  "to": "2026-12-19",
+  "generated_at": "2026-12-21T12:19:58.683Z",
+  "timezone_note": "time_utc la UTC; time_local la gio may chu",
+  "telemetry": {
+    "rows": 136,
+    "live": 102,
+    "replayed": 34,
+    "first_utc": "2026-12-18T08:37:00.294Z",
+    "last_utc": "2026-12-19T10:33:47.601Z",
+    "t": {
+      "n": 98,
+      "min": 23.1,
+      "avg": 24.1,
+      "median": 24.75,
+      "p95": 24.8,
+      "max": 24.8
+    },
+    "h": {
+      "n": 98,
+      "min": 50,
+      "avg": 54.16,
+      "median": 58,
+      "p95": 58,
+      "max": 58
+    },
+    "rain": null,
+    "rssi": {
+      "n": 102,
+      "min": -79,
+      "avg": -61.25,
+      "median": -57,
+      "p95": -53,
+      "max": -50
+    },
+    "by_code": {
+      "0": 98,
+      "2": 4
+    },
+    "by_pump_state": {
+      "LOI": 4,
+      "DUNG": 92,
+      "CHAY": 6
+    },
+    "boots": [
+      {
+        "boot": 2,
+        "first_time_utc": "2026-12-18T08:37:00.294Z",
+        "last_time_utc": "2026-12-18T08:37:07.605Z",
+        "span_s": 7,
+        "rows": 4,
+        "replayed": 0,
+        "first_seq": 24,
+        "last_seq": 27,
+        "missing": 0,
+        "duplicates": 0
+      },
+      {
+        "boot": 3,
+        "first_time_utc": "2026-12-18T08:46:13.001Z",
+        "last_time_utc": "2026-12-18T08:49:44.537Z",
+        "span_s": 212,
+        "rows": 55,
+        "replayed": 4,
+        "first_seq": 1,
+        "last_seq": 55,
+        "missing": 0,
+        "duplicates": 0
+      },
+      {
+        "boot": 8,
+        "first_time_utc": "2026-12-19T09:46:07.982Z",
+        "last_time_utc": "2026-12-19T09:46:42.915Z",
+        "span_s": 35,
+        "rows": 38,
+        "replayed": 30,
+        "first_seq": 56,
+        "last_seq": 93,
+        "missing": 0,
+        "duplicates": 0
+      },
+      {
+        "boot": 9,
+        "first_time_utc": "2026-12-19T10:31:35.855Z",
+        "last_time_utc": "2026-12-19T10:33:47.601Z",
+        "span_s": 132,
+        "rows": 39,
+        "replayed": 0,
+        "first_seq": 1,
+        "last_seq": 39,
+        "missing": 0,
+        "duplicates": 0
+      }
+    ],
+    "missing_total": 0,
+    "duplicates_total": 0,
+    "buf_drop_max": 55
+  },
+  "commands": {
+    "rows": 34,
+    "by_status": {
+      "applied": 30,
+      "timeout": 4
+    },
+    "latency_ms_applied": {
+      "n": 30,
+      "min": 85,
+      "avg": 328.57,
+      "median": 220,
+      "p95": 1428,
+      "max": 1919
+    },
+    "by_user": {
+      "van-hanh": 34
+    }
+  },
+  "events": {
+    "rows": 8,
+    "by_level": {
+      "I": 8
+    }
+  },
+  "status_changes": {
+    "rows": 13,
+    "by_status": {
+      "online": 8,
+      "offline": 5
+    }
+  }
+}

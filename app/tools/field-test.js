@@ -121,6 +121,27 @@ const PHASES = {
     const ev = events(since).filter((x) => /FSM/.test(x.msg)).map((e) => ({ ms: e.ms, msg: e.msg }));
     return { operator_start_hold_http: denied.status, hold, steps, stop, fsm_events: ev };
   },
+  async t11max() { // chạy liên tục KHÔNG gửi lệnh dừng: kiểm trần HOLD_MAX_S (600 s) của firmware, ở công suất thấp (mặc định 20 %)
+    const admin = await login('quan-tri');
+    const duty = Number(process.env.HOLD_DUTY || 20);
+    await pumpIdle(admin);
+    const d = await send(admin, { duty });
+    const since = new Date(Date.now() - 1000).toISOString();
+    const t0 = Date.now();
+    const hold = await send(admin, { cmd: 'start_hold' });
+    const timeline = []; let stopped = null;
+    for (let n = 0; Date.now() - t0 < 700000; n++) {
+      const t = await tele(admin);
+      if (t?.pump && n % 15 === 0) timeline.push({ wall_s: Math.round((Date.now() - t0) / 1000), st: t.pump.st, el: t.pump.el, hold: t.pump.hold, msg: t.pump.msg });
+      if (t?.pump && t.pump.st !== 'CHAY' && Date.now() - t0 > 5000) { stopped = { wall_s: +((Date.now() - t0) / 1000).toFixed(1), st: t.pump.st, msg: t.pump.msg, cool: t.pump.cool }; break; }
+      await sleep(2000);
+    }
+    await sleep(2500);
+    const ev = events(since).filter((x) => /FSM/.test(x.msg)).map((e) => ({ at: e.at, ms: e.ms, msg: e.msg }));
+    const run = ev.find((x) => /-> CHAY/.test(x.msg)), stop = ev.find((x) => /CHAY -> /.test(x.msg));
+    await send(admin, { duty: 60 }); // trả công suất về 60 %
+    return { duty_used: duty, duty_cmd: d, hold, wall_s_to_stop: stopped?.wall_s ?? null, stopped, run_ms_device: run && stop ? stop.ms - run.ms : null, timeline, fsm_events: ev };
+  },
   async t2() { // lỗi cảm biến mô phỏng bằng lệnh testFault (không phải rút dây thật)
     const admin = await login('quan-tri'); const op = await login('van-hanh');
     await pumpIdle(admin);

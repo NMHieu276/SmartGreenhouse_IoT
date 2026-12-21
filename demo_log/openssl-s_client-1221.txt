@@ -1,0 +1,24 @@
+Thoi diem (UTC): 2026-12-21T12:18:51Z
+Lenh: openssl s_client -connect 172.16.48.44:8883 -CAfile ca.crt -verify_ip 172.16.48.44 (dau vao rong)
+
+CONNECTED(000000B4)
+depth=1 O=VJU BCSE, CN=SmartGreenhouse IoT Lab CA
+depth=0 O=VJU BCSE, CN=172.16.48.115
+subject=O=VJU BCSE, CN=172.16.48.115
+issuer=O=VJU BCSE, CN=SmartGreenhouse IoT Lab CA
+Verification: OK
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: 0 (ok)
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Verify return code: 0 (ok)
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Verify return code: 0 (ok)
+
+--- thu voi CA sai ---
+verify error:num=20:unable to get local issuer certificate
+verify error:num=21:unable to verify the first certificate
+Verify return code: 21 (unable to verify the first certificate)
+    Verify return code: 21 (unable to verify the first certificate)
+    Verify return code: 21 (unable to verify the first certificate)

@@ -1,0 +1,10 @@
+Thoi diem (UTC): 2026-12-21T12:18:47.0033385Z
+Lenh: Get-NetTCPConnection -LocalPort 8883 -State Established
+Ghi chu: 172.16.48.100 la ESP32 esp32-01, 172.16.48.44 la may chay broker, tien trinh 2276 la node server.js
+
+LocalAddress LocalPort RemoteAddress RemotePort       State OwningProcess
+------------ --------- ------------- ----------       ----- -------------
+172.16.48.44      8883 172.16.48.100      57585 Established          2276
+127.0.0.1         8883 127.0.0.1          56125 Established          2276
+
+

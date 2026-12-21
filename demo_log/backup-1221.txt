@@ -1,0 +1,44 @@
+Thoi diem (UTC): 2026-12-21T12:21:22Z
+Lenh: node tools/backup.js backup   (may chu dang chay, CSDL dang ghi)
+{
+  "out": "D:\\Tài liệu\\IOT\\CK\\SmartGreenhouse_IoT\\app\\data\\backup\\mqtt-20261221-122122.sqlite",
+  "bytes": 2990080,
+  "sha256": "008e7e711eba1f26784ebddab65a3b7cf8487b159080542dec07dba4b5d19fc7",
+  "took_ms": 37
+}
+{
+  "ok": true,
+  "backup": {
+    "counts": {
+      "mqtt_messages": 5866,
+      "commands": 216,
+      "audit": 349,
+      "rule_log": 23,
+      "settings": 2
+    },
+    "max_id": 5866,
+    "rows_hashed": 5866,
+    "messages_sha256": "39df3084e04fcafd3bbb4bcf5ef91dbe58ae290bb34875e1ea7a84b0631aa0ac",
+    "integrity": "ok"
+  },
+  "source_up_to_same_id": {
+    "counts": {
+      "mqtt_messages": 5866,
+      "commands": 216,
+      "audit": 349,
+      "rule_log": 23,
+      "settings": 2
+    },
+    "max_id": 5866,
+    "rows_hashed": 5866,
+    "messages_sha256": "39df3084e04fcafd3bbb4bcf5ef91dbe58ae290bb34875e1ea7a84b0631aa0ac",
+    "integrity": "ok"
+  }
+}
+
+Thu khoi phuc: chep tep sao luu sang thu muc khac thanh mqtt.sqlite (chua dung toi CSDL dang chay) roi doi chieu
+  "ok": true,
+      "mqtt_messages": 5866,
+    "integrity": "ok"
+      "mqtt_messages": 5867,
+    "integrity": "ok"
