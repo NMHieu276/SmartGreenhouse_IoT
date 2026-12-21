@@ -108,7 +108,7 @@ Mở trên điện thoại:
 | Điện thoại cùng Wi-Fi (APK) | `node tools/dev-all.js` (tự mở HTTPS cổng 3443 khi đã có chứng chỉ), cài APK, nhập `https://<IP-máy-tính>:3443` | có; APK nhúng sẵn CA của nhóm, xem [docs/android.md](docs/android.md) |
 | Máy tính (Edge/Chrome) | mở `http://localhost:3000/` rồi bấm "Cài đặt" ở thanh địa chỉ | có (trang điều hành có manifest và service worker riêng, phạm vi `/`) |
 
-> **Bảo mật:** cổng HTTPS 3443 nghe trên mọi giao diện mạng nên trang đăng nhập mở cho cả mạng LAN. Trước đó hãy đổi mật khẩu 3 tài khoản mặc định bằng `node tools/user.js add <tên> <vai> <mật-khẩu-mới>`, không để mật khẩu mặc định. Cổng HTTP 3000 vẫn chỉ nghe `127.0.0.1` (đặt `HTTPS_PORT=-1` để tắt hẳn HTTPS).
+> **Bảo mật:** cổng HTTPS 3443 nghe trên mọi giao diện mạng nên trang đăng nhập mở cho cả mạng LAN. Trước đó hãy đổi mật khẩu 3 tài khoản mặc định: đăng nhập `quan-tri`, mở thẻ **Quản lý tài khoản** (chỉ vai admin) để tạo tài khoản, chọn vai, đặt mật khẩu (tối thiểu 8 ký tự) hoặc xóa; không có đăng ký công khai. Dòng lệnh `node tools/user.js add <tên> <vai> <mật-khẩu-mới>` vẫn dùng được khi chưa có admin nào. Cổng HTTP 3000 vẫn chỉ nghe `127.0.0.1` (đặt `HTTPS_PORT=-1` để tắt hẳn HTTPS).
 
 **Mô hình 3D** (`app/public/twin3d.js`) dùng Three.js r187 (MIT, đặt cục bộ trong `app/public/vendor/three/`, không tải từ CDN). Mô hình chuyển động theo telemetry thật: cánh quạt quay theo duty, hạt nước và ống tưới sáng khi bơm chạy, dải LED phát sáng/nháy, mực nước trong bình, màu kính và nền đổi theo nhiệt độ. Bấm vào từng bộ phận để xem thông tin mạch; có 4 góc nhìn. Cả trang web và app mobile dùng chung một mô-đun.
 

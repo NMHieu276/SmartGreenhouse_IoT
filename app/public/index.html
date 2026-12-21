@@ -14,6 +14,8 @@ import { initExport, EXPORT_FIELDS } from '/export-ui.js';
 const root = document.getElementById('sec-export');
 root.querySelector('#exportForm').innerHTML = EXPORT_FIELDS + '<button class="primary" data-ex="go" type="button">Tải về</button>';
 initExport(root, () => document.getElementById('dev')?.value || '');
+import { initUsers } from '/users-ui.js';
+initUsers(document.getElementById('sec-users'));
 </script>
 </head>
 <body>
@@ -53,21 +55,20 @@ initExport(root, () => document.getElementById('dev')?.value || '');
     </div>
   </section>
 
-  <nav id="quicknav" aria-label="Chuyển nhanh đến mục">
-    <a href="#sec-overview" class="on">Tổng quan</a>
-    <a href="#sec-chart">Biểu đồ</a>
-    <a href="#sec-export">Xuất dữ liệu</a>
-    <a href="#sec-control">Điều khiển</a>
-    <a href="#sec-rule">Luật &amp; An toàn</a>
-    <a href="#sec-cmds">Lệnh</a>
-    <a href="#sec-log">Nhật ký</a>
-    <a href="#sec-twin">Bản sao số</a>
+  <nav id="tabs" role="tablist" aria-label="Các trang">
+    <button type="button" role="tab" data-tab="overview" class="on">Tổng quan</button>
+    <button type="button" role="tab" data-tab="control">Điều khiển</button>
+    <button type="button" role="tab" data-tab="data">Dữ liệu &amp; Hiệu chuẩn</button>
+    <button type="button" role="tab" data-tab="system">Hệ thống</button>
   </nav>
 
   <section id="alerts" class="alerts" aria-label="Cần chú ý" aria-live="polite" hidden></section>
 
-  <div class="workspace">
-    <div class="dashboard" id="panel">
+      <p id="sent" class="command-feedback" role="status" aria-live="polite"></p>
+
+  <div class="tab-pane" data-pane="overview">
+    <div class="workspace">
+      <div class="dashboard" id="panel">
       <section class="metrics" id="sec-overview" aria-label="Thông số chính">
         <article class="card metric" id="mTemp" data-state="none">
           <div class="metric-label">Nhiệt độ <span class="metric-icon" aria-hidden="true">°</span></div>
@@ -114,15 +115,47 @@ initExport(root, () => document.getElementById('dev')?.value || '');
           <span>Tải CSV hôm nay <a id="csvT" aria-disabled="true">Cảm biến ↓</a><a id="csvE" aria-disabled="true">Sự kiện ↓</a></span>
         </div>
       </section>
-
-      <section class="card" id="sec-export" aria-labelledby="exportTitle">
+      </div>
+    <aside class="twin-column" id="sec-twin" aria-labelledby="twinTitle">
+      <section class="card twin-card">
         <div class="section-head">
-          <div><h2 id="exportTitle">Xuất dữ liệu đo</h2><p>Lưu ra tệp theo khoảng ngày để làm báo cáo (giờ theo máy chủ)</p></div>
+          <div><h2 id="twinTitle">Bản sao số 3D nhà kính</h2><p>Mô hình 3D chuyển động theo telemetry thực</p></div>
+          <span class="badge">TRỰC TIẾP</span>
         </div>
-        <div class="export-form" id="exportForm"></div>
-        <p class="hint" data-ex="msg" role="status">Dữ liệu luôn được lưu tự động vào SQLite; tệp này chỉ là bản xuất.</p>
+        <div class="viewport">
+          <canvas id="twinCanvas"></canvas>
+          <div id="viewState" class="view-state">Chờ dữ liệu từ thiết bị</div>
+        </div>
+        <div id="views" role="group" aria-label="Góc nhìn mô hình">
+          <button data-cam="iso" class="on">Phối cảnh</button>
+          <button data-cam="front">Chính diện</button>
+          <button data-cam="side">Mặt bên</button>
+          <button data-cam="top">Từ trên xuống</button>
+        </div>
+        <p class="twin-help">Kéo để xoay · cuộn hoặc chụm hai ngón để phóng to · bấm vào từng bộ phận để xem thông tin mạch Farm House.</p>
+        <div class="inspection" aria-live="polite">
+          <strong id="inspectTitle">Khám phá mô hình Farm House</strong>
+          <p id="inspectText">Bấm lên Cảm biến DHT11, Đèn LED, Dải LED, Máy bơm, Quạt gió hoặc Bo mạch ESP32 trên mô hình.</p>
+        </div>
+        <div class="twin-details">
+          <div>
+            <div class="section-head"><h2>Bình nước (mô phỏng)</h2><span class="badge">MINH HỌA</span></div>
+            <div class="row"><div class="bar"><i id="wBar"></i></div><b id="wPct">--</b></div>
+            <p id="wMsg" class="hint">Mực nước minh họa giảm dần khi bơm tưới chạy.</p>
+          </div>
+          <details class="settings">
+            <summary>Âm thanh thiết bị · Buzzer</summary>
+            <p class="hint">Phát giai điệu trên thiết bị thật hoặc giả lập.</p>
+            <div id="songs"></div>
+          </details>
+        </div>
       </section>
+    </aside>
+    </div>
+  </div>
 
+  <div class="tab-pane" data-pane="control" hidden>
+    <div class="dashboard">
       <div class="controls-grid" id="sec-control">
         <section class="card" aria-labelledby="pumpTitle">
           <div class="section-head">
@@ -195,31 +228,6 @@ initExport(root, () => document.getElementById('dev')?.value || '');
         </section>
       </div>
 
-      <div class="controls-grid" id="sec-cal">
-        <section class="card" aria-labelledby="calTitle">
-          <div class="section-head">
-            <div><h2 id="calTitle">Hiệu chuẩn cảm biến</h2><p>Đối chiếu với nhiệt kế và ẩm kế chuẩn, rồi bù độ lệch. Độ lệch được lưu trong ESP32 và giữ khi mất điện.</p></div>
-            <span id="calBadge" class="badge">--</span>
-          </div>
-          <div class="toggle-row"><span>Số đo thô của DHT11</span><b id="calRaw">--</b></div>
-          <div class="toggle-row"><span>Số đo đã hiệu chỉnh (đang hiển thị)</span><b id="calShown">--</b></div>
-          <div class="toggle-row"><span>Độ lệch đang bù</span><b id="calOff">--</b></div>
-          <div class="threshold">
-            <label for="calRefT">Nhiệt kế chuẩn (°C)</label>
-            <input id="calRefT" type="number" min="0" max="50" step="0.1" data-control data-perm="configure" disabled>
-          </div>
-          <div class="threshold">
-            <label for="calRefH">Ẩm kế chuẩn (%)</label>
-            <input id="calRefH" type="number" min="0" max="100" step="1" data-control data-perm="configure" disabled>
-          </div>
-          <div class="actions">
-            <button id="calApply" class="primary" data-control data-perm="configure" disabled>Đối chiếu &amp; áp dụng</button>
-            <button id="calReset" data-control data-perm="configure" disabled>Xóa hiệu chỉnh</button>
-          </div>
-          <p id="calHint" class="hint">Nhập số đọc trên dụng cụ chuẩn đặt cạnh cảm biến (để vài phút cho ổn định), để trống ô nào thì giữ nguyên đại lượng đó. Độ lệch = số chuẩn − số thô, giới hạn ±10 °C và ±30 %.</p>
-        </section>
-      </div>
-
       <div class="controls-grid" id="sec-rule">
         <section class="card" aria-labelledby="ruleTitle">
           <div class="section-head">
@@ -255,8 +263,42 @@ initExport(root, () => document.getElementById('dev')?.value || '');
           <ul id="cmds" class="event-list cmd-list"><li class="empty">Chưa có lệnh.</li></ul>
         </section>
       </div>
+    </div>
+  </div>
 
-      <p id="sent" class="command-feedback" role="status" aria-live="polite"></p>
+  <div class="tab-pane" data-pane="data" hidden>
+    <div class="dashboard">
+      <div class="controls-grid" id="sec-data">
+      <section class="card" id="sec-export" aria-labelledby="exportTitle">
+        <div class="section-head">
+          <div><h2 id="exportTitle">Xuất dữ liệu đo</h2><p>Lưu ra tệp theo khoảng ngày để làm báo cáo (giờ theo máy chủ)</p></div>
+        </div>
+        <div class="export-form" id="exportForm"></div>
+        <p class="hint" data-ex="msg" role="status">Dữ liệu luôn được lưu tự động vào SQLite; tệp này chỉ là bản xuất.</p>
+      </section>
+        <section class="card" aria-labelledby="calTitle">
+          <div class="section-head">
+            <div><h2 id="calTitle">Hiệu chuẩn cảm biến</h2><p>Đối chiếu với nhiệt kế và ẩm kế chuẩn, rồi bù độ lệch. Độ lệch được lưu trong ESP32 và giữ khi mất điện.</p></div>
+            <span id="calBadge" class="badge">--</span>
+          </div>
+          <div class="toggle-row"><span>Số đo thô của DHT11</span><b id="calRaw">--</b></div>
+          <div class="toggle-row"><span>Số đo đã hiệu chỉnh (đang hiển thị)</span><b id="calShown">--</b></div>
+          <div class="toggle-row"><span>Độ lệch đang bù</span><b id="calOff">--</b></div>
+          <div class="threshold">
+            <label for="calRefT">Nhiệt kế chuẩn (°C)</label>
+            <input id="calRefT" type="number" min="0" max="50" step="0.1" data-control data-perm="configure" disabled>
+          </div>
+          <div class="threshold">
+            <label for="calRefH">Ẩm kế chuẩn (%)</label>
+            <input id="calRefH" type="number" min="0" max="100" step="1" data-control data-perm="configure" disabled>
+          </div>
+          <div class="actions">
+            <button id="calApply" class="primary" data-control data-perm="configure" disabled>Đối chiếu &amp; áp dụng</button>
+            <button id="calReset" data-control data-perm="configure" disabled>Xóa hiệu chỉnh</button>
+          </div>
+          <p id="calHint" class="hint">Nhập số đọc trên dụng cụ chuẩn đặt cạnh cảm biến (để vài phút cho ổn định), để trống ô nào thì giữ nguyên đại lượng đó. Độ lệch = số chuẩn − số thô, giới hạn ±10 °C và ±30 %.</p>
+        </section>
+      </div>
 
       <section class="card" id="sec-log" aria-labelledby="eventsTitle">
         <div class="section-head">
@@ -266,45 +308,25 @@ initExport(root, () => document.getElementById('dev')?.value || '');
         <ul id="events" class="event-list"><li class="empty">Chưa có sự kiện.</li></ul>
       </section>
     </div>
-
-    <aside class="twin-column" id="sec-twin" aria-labelledby="twinTitle">
-      <section class="card twin-card">
-        <div class="section-head">
-          <div><h2 id="twinTitle">Bản sao số 3D nhà kính</h2><p>Mô hình 3D chuyển động theo telemetry thực</p></div>
-          <span class="badge">TRỰC TIẾP</span>
-        </div>
-        <div class="viewport">
-          <canvas id="twinCanvas"></canvas>
-          <div id="viewState" class="view-state">Chờ dữ liệu từ thiết bị</div>
-        </div>
-        <div id="views" role="group" aria-label="Góc nhìn mô hình">
-          <button data-cam="iso" class="on">Phối cảnh</button>
-          <button data-cam="front">Chính diện</button>
-          <button data-cam="side">Mặt bên</button>
-          <button data-cam="top">Từ trên xuống</button>
-        </div>
-        <p class="twin-help">Kéo để xoay · cuộn hoặc chụm hai ngón để phóng to · bấm vào từng bộ phận để xem thông tin mạch Farm House.</p>
-        <div class="inspection" aria-live="polite">
-          <strong id="inspectTitle">Khám phá mô hình Farm House</strong>
-          <p id="inspectText">Bấm lên Cảm biến DHT11, Đèn LED, Dải LED, Máy bơm, Quạt gió hoặc Bo mạch ESP32 trên mô hình.</p>
-        </div>
-        <div class="twin-details">
-          <div>
-            <div class="section-head"><h2>Bình nước (mô phỏng)</h2><span class="badge">MINH HỌA</span></div>
-            <div class="row"><div class="bar"><i id="wBar"></i></div><b id="wPct">--</b></div>
-            <p id="wMsg" class="hint">Mực nước minh họa giảm dần khi bơm tưới chạy.</p>
-          </div>
-          <details class="settings">
-            <summary>Âm thanh thiết bị · Buzzer</summary>
-            <p class="hint">Phát giai điệu trên thiết bị thật hoặc giả lập.</p>
-            <div id="songs"></div>
-          </details>
-        </div>
-      </section>
-    </aside>
   </div>
 
-  <details class="card technical">
+  <div class="tab-pane" data-pane="system" hidden>
+    <div class="dashboard">
+      <section class="card" id="sec-users" aria-labelledby="usersTitle" hidden>
+        <div class="section-head">
+          <div><h2 id="usersTitle">Quản lý tài khoản</h2><p>Chỉ quản trị: tạo tài khoản, chọn vai, đặt mật khẩu. Không có đăng ký công khai.</p></div>
+        </div>
+        <div class="export-form">
+          <label>Tên đăng nhập<input data-u="name" type="text" maxlength="32" autocomplete="off" placeholder="a-z 0-9 _ -"></label>
+          <label>Mật khẩu<input data-u="pass" type="password" autocomplete="new-password" placeholder="tối thiểu 8 ký tự"></label>
+          <label>Vai<select data-u="role"></select></label>
+          <button class="primary" type="button" data-u="create">Tạo tài khoản</button>
+        </div>
+        <p class="hint" data-u="msg" role="status">Đổi vai hoặc mật khẩu sẽ đóng các phiên đang đăng nhập của tài khoản đó. Mật khẩu chỉ lưu dạng băm scrypt và không ghi vào nhật ký.</p>
+        <table class="users-table"><thead><tr><th>Tài khoản</th><th>Vai</th><th>Đổi lần cuối</th><th>Người tạo</th><th></th></tr></thead><tbody data-u="rows"></tbody></table>
+      </section>
+
+  <details class="card technical" open>
     <summary>Công cụ kỹ thuật · MQTT, JSON &amp; Kết nối bổ sung (USB COM / WiFi HTTP)</summary>
     <div class="usb-bar" style="box-shadow:none; margin-bottom:16px;" aria-label="Kết nối bổ sung">
       <div class="conn-tabs" role="tablist">
@@ -353,6 +375,8 @@ initExport(root, () => document.getElementById('dev')?.value || '');
       </section>
     </div>
   </details>
+    </div>
+  </div>
 
   <footer class="footer">
     <span>SmartGreenhouse_IoT · Farm House Rev 1.0.1 (ESP32 + Uno R3 + MQTT)</span>

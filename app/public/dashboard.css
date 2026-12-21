@@ -305,21 +305,23 @@ a[aria-disabled=true] { pointer-events: none; color: var(--mut); }
 
 /* ===== Giao diện trực quan hơn: điều hướng nhanh, cảnh báo, thang đo, công tắc ===== */
 html { scroll-behavior: smooth; }
-#sec-overview, #sec-chart, #sec-control, #sec-rule, #sec-cmds, #sec-log, #sec-twin { scroll-margin-top: 64px; }
 
-#quicknav {
+#tabs {
   position: sticky; top: 0; z-index: 20;
   display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
   margin: 0 -28px 16px; padding: 8px 28px;
   background: #f3f6f5ee; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
 }
-#quicknav::-webkit-scrollbar { display: none; }
-#quicknav a {
-  flex: none; padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 600;
-  color: var(--mut); background: #fff; border: 1px solid var(--line); text-decoration: none;
+#tabs::-webkit-scrollbar { display: none; }
+#tabs button {
+  flex: none; padding: 8px 18px; border-radius: 99px; font-size: 14px; font-weight: 600;
+  color: var(--mut); background: #fff; border: 1px solid var(--line); cursor: pointer; position: relative;
 }
-#quicknav a:hover { color: var(--acc); border-color: #81a794; }
-#quicknav a.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+#tabs button:hover { color: var(--acc); border-color: #81a794; }
+#tabs button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.tab-pane[hidden] { display: none; }
+.tab-pane > .dashboard { max-width: 1200px; margin: 0 auto; }
+.tab-pane > .workspace { margin: 0; }
 
 .alerts { display: grid; gap: 8px; margin-bottom: 16px; }
 .alerts[hidden] { display: none; }
@@ -403,7 +405,7 @@ html { scroll-behavior: smooth; }
 .login-card .command-feedback { position: static; transform: none; opacity: 1; background: none; color: var(--red); box-shadow: none; padding: 0; margin-top: 10px; pointer-events: auto; max-width: none; }
 
 @media (max-width: 680px) {
-  #quicknav { margin: 0 -14px 14px; padding: 8px 14px; }
+  #tabs { margin: 0 -14px 14px; padding: 8px 14px; }
 }
 @media (max-width: 480px) {
   .metrics { grid-template-columns: 1fr; }
@@ -419,3 +421,9 @@ html { scroll-behavior: smooth; }
 .slider-row { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 170px; justify-content: flex-end; }
 .slider-row input[type=range] { flex: 1; max-width: 220px; accent-color: var(--acc); min-height: 28px; }
 .slider-row b { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Quản lý tài khoản (admin) */
+.users-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+.users-table th, .users-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line, #e3e7ee); }
+.users-table select { max-width: 160px; }
+[data-u="msg"][data-bad="1"] { color: #c9302c; }

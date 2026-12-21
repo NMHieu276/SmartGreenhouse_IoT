@@ -792,7 +792,7 @@ try {
   me = who.body;
   const roleName = { viewer: 'chỉ xem', operator: 'vận hành', admin: 'quản trị' }[me.role] || me.role;
   $('#who').textContent = `${me.user} · ${roleName}`;
-  const ACT = { view: 'xem', control: 'điều khiển', configure: 'cấu hình', audit: 'audit' };
+  const ACT = { view: 'xem', control: 'điều khiển', configure: 'cấu hình', audit: 'audit', users: 'tài khoản' };
   const yes = Object.keys(ACT).filter((a) => me.can[a]).map((a) => ACT[a]);
   const no = Object.keys(ACT).filter((a) => !me.can[a]).map((a) => ACT[a]);
   $('#perm').textContent = `Đăng nhập: ${me.user} (${me.role}). Quyền: ${yes.join(', ')}.${no.length ? ` Hạn chế: ${no.join(', ')}.` : ''}`;
@@ -822,23 +822,22 @@ setInterval(render, 1000);
 addEventListener('resize', render);
 render();
 
-// Thanh điều hướng nhanh: tô sáng mục đang xem.
+// Các trang (tab): chỉ hiện một trang một lúc, nhớ trang đang xem theo địa chỉ (#control, #data, ...).
 {
-  const links = [...document.querySelectorAll('#quicknav a')];
-  const targets = links.map((a) => document.querySelector(a.getAttribute('href')));
-  let queued = false;
-  const update = () => {
-    queued = false;
-    // Mục đang xem = mục cuối cùng đã cuộn tới sát đầu trang; cuối trang thì chọn mục cuối.
-    // Bản sao số nằm cạnh (sticky) ở màn hình rộng nên không tham gia theo dõi cuộn.
-    const inFlow = targets.map((t) => t && getComputedStyle(t).position !== 'sticky');
-    let idx = 0;
-    targets.forEach((t, i) => { if (inFlow[i] && t.getBoundingClientRect().top <= 140) idx = i; });
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) idx = inFlow.lastIndexOf(true);
-    links.forEach((a, i) => a.classList.toggle('on', i === idx));
+  const tabs = [...document.querySelectorAll('#tabs button')];
+  const panes = [...document.querySelectorAll('.tab-pane')];
+  const names = tabs.map((b) => b.dataset.tab);
+  const show = (name, push = true) => {
+    if (!names.includes(name)) name = 'overview';
+    tabs.forEach((b) => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    panes.forEach((p) => { p.hidden = p.dataset.pane !== name; });
+    if (push && location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+    scrollTo({ top: 0, behavior: 'instant' });
+    dispatchEvent(new Event('resize'));   // canvas biểu đồ và 3D đo lại kích thước khi trang vừa hiện
   };
-  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
-  update();
+  tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  addEventListener('hashchange', () => show(location.hash.slice(1), false));
+  show(location.hash.slice(1), false);
 }
 
 import('./twin-canvas.js').catch((err) => console.error('Twin init error:', err));

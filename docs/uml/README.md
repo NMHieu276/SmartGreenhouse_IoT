@@ -1,6 +1,6 @@
 # Sơ đồ UML
 
-Năm sơ đồ bắt buộc của đề bài, vẽ bằng PlantUML. Nguồn là các tệp `.puml`; bản xuất PNG và SVG nằm trong `img/`.
+Năm sơ đồ bắt buộc của đề bài, vẽ bằng PlantUML. Nguồn là các tệp `.puml`; bản xuất PNG và SVG nằm trong `img/`. Bản vẽ draw.io tương ứng nằm trong `drawio/` (mở bằng app.diagrams.net hoặc draw.io desktop, rồi File > Export as > PNG).
 
 | # | Sơ đồ | Nguồn | Ảnh |
 |---|---|---|---|

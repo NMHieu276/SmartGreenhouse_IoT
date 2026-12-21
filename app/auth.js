@@ -9,7 +9,12 @@ export const PERMISSIONS = {
   control:   ['operator', 'admin'],
   configure: ['admin'],
   audit:     ['admin'],
+  users:     ['admin'],   // tạo, đổi vai, đặt lại mật khẩu, xóa tài khoản
 };
+
+export const NAME_RE = /^[a-z0-9_-]{2,32}$/;
+export const MIN_PASSWORD = 8;
+export const validPassword = (p) => typeof p === 'string' && p.length >= MIN_PASSWORD && p.length <= 128;
 
 // duty (công suất bơm) cho phép vận hành chỉnh; lim/cd (giới hạn thời gian, nghỉ bảo vệ) vẫn chỉ quản trị.
 const CONTROL_KEYS = new Set(['ledR', 'ledG', 'ledArray', 'fanDuty', 'cmd', 'pump', 'play', 'stop', 'duty']);
@@ -45,9 +50,60 @@ export function createAuth({ usersFile, sessionMs = 8 * 3600e3, maxFails = 5, lo
     try { return JSON.parse(fs.readFileSync(usersFile, 'utf8')); } catch { return {}; }
   };
 
+  // Ghi qua tệp tạm rồi đổi tên để không bao giờ để users.json nửa chừng.
+  const write = (u) => {
+    const tmp = `${usersFile}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(u, null, 2) + '\n');
+    fs.renameSync(tmp, usersFile);
+  };
+  const dropSessions = (name) => { for (const [t, s] of sessions) if (s.user === name) sessions.delete(t); };
+  const admins = (u) => Object.values(u).filter((x) => x.role === 'admin').length;
+
   return {
     users,
     hasUsers: () => Object.keys(users()).length > 0,
+    // Danh sách để hiển thị: không bao giờ chứa mã băm mật khẩu.
+    listUsers: () => Object.entries(users())
+      .map(([user, u]) => ({ user, role: u.role, changed: u.changed || null, createdBy: u.createdBy || null }))
+      .sort((a, b) => a.user.localeCompare(b.user)),
+    // Chỉ quản trị gọi (kiểm ở máy chủ). Không có đường tự đăng ký.
+    createUser(name, role, pass, by) {
+      if (!NAME_RE.test(String(name))) return { error: 'ten chi gom a-z 0-9 _ - (2 den 32 ky tu)', code: 'invalid' };
+      if (!ROLES.includes(role)) return { error: `vai phai la ${ROLES.join(' | ')}`, code: 'invalid' };
+      if (!validPassword(pass)) return { error: `mat khau toi thieu ${MIN_PASSWORD} ky tu`, code: 'invalid' };
+      const u = users();
+      if (u[name]) return { error: 'ten da ton tai', code: 'exists' };
+      u[name] = { role, hash: hashPassword(pass), changed: new Date(now()).toISOString(), createdBy: by || null };
+      write(u);
+      return { ok: true, user: name, role };
+    },
+    updateUser(name, { role, pass } = {}, by) {
+      const u = users();
+      if (!u[name]) return { error: 'khong co tai khoan nay', code: 'not_found' };
+      if (role === undefined && pass === undefined) return { error: 'khong co gi de doi', code: 'invalid' };
+      if (role !== undefined) {
+        if (!ROLES.includes(role)) return { error: `vai phai la ${ROLES.join(' | ')}`, code: 'invalid' };
+        if (name === by && role !== u[name].role) return { error: 'khong tu doi vai cua chinh minh', code: 'self' };
+        if (u[name].role === 'admin' && role !== 'admin' && admins(u) <= 1) return { error: 'phai con it nhat mot quan tri', code: 'last_admin' };
+      }
+      if (pass !== undefined && !validPassword(pass)) return { error: `mat khau toi thieu ${MIN_PASSWORD} ky tu`, code: 'invalid' };
+      if (role !== undefined) u[name].role = role;
+      if (pass !== undefined) u[name].hash = hashPassword(pass);
+      u[name].changed = new Date(now()).toISOString();
+      write(u);
+      dropSessions(name);   // đổi vai hoặc mật khẩu thì phiên cũ hết hiệu lực
+      return { ok: true, user: name, role: u[name].role };
+    },
+    deleteUser(name, by) {
+      const u = users();
+      if (!u[name]) return { error: 'khong co tai khoan nay', code: 'not_found' };
+      if (name === by) return { error: 'khong tu xoa chinh minh', code: 'self' };
+      if (u[name].role === 'admin' && admins(u) <= 1) return { error: 'phai con it nhat mot quan tri', code: 'last_admin' };
+      delete u[name];
+      write(u);
+      dropSessions(name);
+      return { ok: true, user: name };
+    },
     login(name, password, ip) {
       const key = `${name}|${ip}`;
       const f = fails.get(key);

@@ -479,9 +479,10 @@ async function handler(req, res) {
         );
       } catch { plain = {}; }
     }
-    const accounts = Object.entries(auth.users()).map(([user, u]) => ({
+    // Qua mạng không liệt kê tên tài khoản (tài khoản do quản trị tạo không được lộ ra trang đăng nhập).
+    const accounts = !show ? [] : Object.entries(auth.users()).map(([user, u]) => ({
       user, role: u.role, can: Object.keys(PERMISSIONS).filter((a) => can(u.role, a)),
-      ...(show && plain[user] ? { pass: plain[user] } : {}),
+      ...(plain[user] ? { pass: plain[user] } : {}),
     }));
     return json(res, 200, { ok: true, accounts, permissions: PERMISSIONS, passwordsShown: show });
   }
@@ -490,8 +491,39 @@ async function handler(req, res) {
     if (!s) return json(res, 401, { ok: false });
     return json(res, 200, {
       ok: true, user: s.user, role: s.role,
-      can: Object.fromEntries(['view', 'control', 'configure', 'audit'].map((a) => [a, can(s.role, a)])),
+      can: Object.fromEntries(['view', 'control', 'configure', 'audit', 'users'].map((a) => [a, can(s.role, a)])),
     });
+  }
+
+  // Quản lý tài khoản: chỉ vai admin (quyền "users"). Không có đăng ký công khai.
+  if (parts[0] === 'api' && parts[1] === 'users' && parts.length <= 3) {
+    const s = guard(req, res, 'users');
+    if (!s) return;
+    let name = null;
+    try { name = parts[2] ? decodeURIComponent(parts[2]) : null; } catch { return json(res, 400, { ok: false, err: 'ten khong hop le' }); }
+    const note = (action, target, result, detail) => appDb.audit({
+      user: s.user, role: s.role, ip: ipOf(req), action, result, detail: JSON.stringify({ target, ...detail }),
+    });
+    const reply = (action, target, r, okStatus, detail) => {
+      note(action, target, r.error ? r.code : 'ok', detail);
+      if (r.error) return json(res, { invalid: 400, not_found: 404 }[r.code] || 409, { ok: false, err: r.error, code: r.code });
+      return json(res, okStatus, { ok: true, user: r.user, role: r.role });
+    };
+    if (!name && req.method === 'GET') return json(res, 200, { ok: true, users: auth.listUsers(), me: s.user });
+    let body = {};
+    if (req.method !== 'DELETE') {
+      try { body = JSON.parse(await readBody(req)); } catch { return json(res, 400, { ok: false, err: 'body khong phai JSON' }); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { ok: false, err: 'body phai la doi tuong JSON' });
+    }
+    // Mật khẩu không bao giờ được ghi vào nhật ký truy vết, chỉ ghi vai.
+    if (!name && req.method === 'POST') {
+      return reply('user_create', String(body.name), auth.createUser(String(body.name || ''), body.role, body.pass, s.user), 201, { role: body.role });
+    }
+    if (name && req.method === 'POST') {
+      return reply('user_update', name, auth.updateUser(name, { role: body.role, pass: body.pass }, s.user), 200, { role: body.role, passChanged: body.pass !== undefined });
+    }
+    if (name && req.method === 'DELETE') return reply('user_delete', name, auth.deleteUser(name, s.user), 200, {});
+    return json(res, 405, { ok: false, err: 'phuong thuc khong ho tro' });
   }
 
   if (url.pathname === '/stream') {
