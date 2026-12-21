@@ -442,7 +442,7 @@ async function handler(req, res) {
     return fs.createReadStream(path.join(DIR, 'public', 'm', 'index.html')).pipe(res);
   }
 
-  // CA công khai của nhóm (không chứa khóa bí mật): điện thoại tải về để tin chứng chỉ HTTPS, xem docs/cai-app.md.
+  // CA công khai của nhóm (không chứa khóa bí mật): điện thoại tải về để tin chứng chỉ HTTPS, xem docs/android.md.
   if (url.pathname === '/ca.crt') {
     const ca = path.join(DIR, '..', 'mqtt_broker', 'tls', 'ca.crt');
     if (!fs.existsSync(ca)) return json(res, 404, { ok: false });

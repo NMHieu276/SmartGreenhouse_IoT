@@ -38,4 +38,4 @@ subst Z: /d
 
 ## Cài lên điện thoại
 
-Chép `app-debug.apk` sang điện thoại, hoặc `adb install -r app-debug.apk`. Máy chủ phải chạy bằng `node app/tools/dev-all.js` (tự mở HTTPS cổng 3443 khi đã có chứng chỉ) và điện thoại cùng Wi-Fi; mở cổng 3443 trong tường lửa (xem `docs/cai-app.md`).
+Chép `app-debug.apk` sang điện thoại, hoặc `adb install -r app-debug.apk`. Máy chủ phải chạy bằng `node app/tools/dev-all.js` (tự mở HTTPS cổng 3443 khi đã có chứng chỉ) và điện thoại cùng Wi-Fi; mở cổng 3443 trong tường lửa (lần đầu Windows hỏi thì chọn mạng riêng tư; nếu bị chặn, chạy trong PowerShell quản trị: `New-NetFirewallRule -DisplayName "Nha kinh HTTPS 3443" -Direction Inbound -Protocol TCP -LocalPort 3443 -Profile Private -Action Allow`). Khi đổi mạng hoặc IP đổi, cấp lại chứng chỉ máy chủ bằng `node mqtt_broker/tools/setup-secure.js --host <IP-máy-tính>` (CA giữ nguyên nên không phải build lại APK) và đổi mật khẩu web mặc định trước khi mở cổng.

@@ -24,8 +24,8 @@ node "Arduino Uno R3 (I2C slave 0x08)" as Uno {
 }
 
 node "Thiết bị người dùng" as Client {
-  component "Trình duyệt máy tính\n(web + PWA cài được)" as Web
-  component "Điện thoại: PWA /m/\n(cài CA của nhóm)" as Phone
+  component "Trình duyệt máy tính\n(trang web điều hành)" as Web
+  component "Điện thoại: APK Android\n(WebView mở /m/, nhúng CA)" as Phone
 }
 
 FW -down-> UnoFW : I2C SDA 21 / SCL 22

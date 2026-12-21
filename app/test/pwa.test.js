@@ -77,56 +77,6 @@ test('PWA: service worker chỉ lưu vỏ giao diện, không bao giờ lưu /ap
   assert.equal(handled, true);
 });
 
-test('PWA máy tính: manifest phạm vi "/", icon có thật, trang điều hành trỏ đúng manifest và đăng ký service worker', () => {
-  const m = JSON.parse(read('/manifest.webmanifest'));
-  assert.equal(m.start_url, '/');
-  assert.equal(m.scope, '/');
-  assert.equal(m.display, 'standalone');
-  assert.ok(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
-  for (const i of m.icons) assert.ok(fs.existsSync(file(i.src)), `thiếu ${i.src}`);
-  const html = read('/index.html');
-  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest">/);
-  assert.match(html, /serviceWorker\.register\('\/sw\.js', \{ scope: '\/' \}\)/);
-});
-
-test('PWA máy tính: service worker phạm vi "/" không đụng vào API, SSE, đăng nhập, trang /m/ và chỉ dự phòng trang chủ', async () => {
-  const listeners = {};
-  const store = new Map();
-  const sandbox = {
-    self: { addEventListener: (n, f) => { listeners[n] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
-    caches: {
-      open: async () => ({
-        add: async (req) => { store.set(req.url, 1); },
-        put: async (req) => { store.set(typeof req === 'string' ? req : req.url, 1); },
-        match: async () => undefined,
-      }),
-      keys: async () => [], delete: async () => true, match: async () => undefined,
-    },
-    location: { origin: 'http://x' },
-    Request: class { constructor(u) { this.url = new URL(u, 'http://x').href; } },
-    Response: { error: () => ({ error: true }) },
-    fetch: async () => ({ ok: true, redirected: false, clone() { return this; } }),
-    URL, Promise, Map,
-  };
-  vm.runInNewContext(read('/sw.js'), sandbox);
-  let waited;
-  listeners.install({ waitUntil: (p) => { waited = p; } });
-  await waited;
-  assert.ok([...store.keys()].some((u) => u.endsWith('/dashboard.js')));
-  assert.ok(![...store.keys()].some((u) => /\/api\/|\/stream|login/.test(u)), 'vỏ giao diện không được chứa API');
-
-  const touches = (url, method = 'GET', mode = 'cors') => {
-    let handled = false;
-    listeners.fetch({ request: { url, method, mode }, respondWith: () => { handled = true; } });
-    return handled;
-  };
-  for (const url of ['http://x/api/state', 'http://x/stream', 'http://x/login.html', 'http://x/m/app.js', 'http://x/m/']) assert.equal(touches(url), false, url);
-  assert.equal(touches('http://x/api/cmd/sim-01', 'POST'), false);
-  assert.equal(touches('http://x/other.html', 'GET', 'navigate'), false, 'chỉ trang chủ có bản dự phòng');
-  assert.equal(touches('http://x/', 'GET', 'navigate'), true);
-  assert.equal(touches('http://x/dashboard.js'), true);
-});
-
 test('3D: tệp twin3d có đủ bộ phận và không còn số GPIO cứng', () => {
   const src = read('/twin3d.js');
   for (const k of ['sensor', 'ledR', 'ledG', 'strip', 'pump', 'fan', 'board', 'lcd', 'rain', 'buzzer', 'plant']) assert.match(src, new RegExp(`\\b${k}:`), k);

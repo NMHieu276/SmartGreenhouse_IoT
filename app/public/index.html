@@ -6,9 +6,8 @@
 <link rel="stylesheet" href="/dashboard.css">
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
 <meta name="theme-color" content="#197653">
-<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/m/icons/icon.svg" type="image/svg+xml">
-<script>if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('SW', e));</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.filter((r) => new URL(r.scope).pathname === '/').forEach((r) => r.unregister())).catch(() => {});</script>
 <script type="module" src="/dashboard.js"></script>
 <script type="module">
 import { initExport, EXPORT_FIELDS } from '/export-ui.js';

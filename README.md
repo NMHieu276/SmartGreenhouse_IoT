@@ -91,11 +91,11 @@ cd app
 node --test test/*.test.js
 ```
 
-## 3b. Ứng dụng di động (PWA) và mô hình 3D
+## 3b. Ứng dụng di động (APK Android) và mô hình 3D
 
-**Ứng dụng di động** nằm ở `/m/` (thư mục `app/public/m/`), là PWA dùng chung máy chủ, tài khoản, phân quyền, luồng SSE và API lệnh `/api/cmd` với trang web. Mọi lệnh vẫn phải được ESP32 ack đúng `cmd_id` mới hiện "Đã xác nhận", và máy chủ kiểm quyền từng lệnh (tài khoản chỉ xem nhận 403).
+**Ứng dụng di động** nằm ở `/m/` (thư mục `app/public/m/`), là trang web dùng chung máy chủ (được APK Android bao lại bằng WebView), tài khoản, phân quyền, luồng SSE và API lệnh `/api/cmd` với trang web. Mọi lệnh vẫn phải được ESP32 ack đúng `cmd_id` mới hiện "Đã xác nhận", và máy chủ kiểm quyền từng lệnh (tài khoản chỉ xem nhận 403).
 
-Bốn tab: **Tổng quan** (nhiệt/ẩm, mô hình 3D, bơm/quạt, cảnh báo), **Điều khiển** (bơm, quạt, đèn, chế độ tự động, khóa an toàn, buzzer), **Lịch sử** (biểu đồ 30 phút, lệnh và ack, nhật ký), **Tài khoản** (thiết bị, cài app, thông báo).
+Bốn tab: **Tổng quan** (nhiệt/ẩm, mô hình 3D, bơm/quạt, cảnh báo), **Điều khiển** (bơm, quạt, đèn, chế độ tự động, khóa an toàn, buzzer), **Lịch sử** (biểu đồ 30 phút, lệnh và ack, nhật ký), **Tài khoản** (thiết bị, thông báo).
 
 **App Android (APK)**: thư mục `android/` là vỏ WebView mở `/m/`, đóng sẵn CA công khai của nhóm nên điện thoại không phải cài CA; nhập địa chỉ máy chủ lần đầu. Cách build và cài: `docs/android.md`.
 
@@ -105,7 +105,7 @@ Mở trên điện thoại:
 | --- | --- | --- |
 | Cùng máy (thử nhanh) | mở `http://localhost:3000/m/` | có |
 | Điện thoại Android qua cáp USB | bật gỡ lỗi USB, chạy `adb reverse tcp:3000 tcp:3000`, mở `http://localhost:3000/m/` trên điện thoại | có (localhost được coi là an toàn) |
-| Điện thoại cùng Wi-Fi | `node tools/dev-all.js` (tự mở HTTPS cổng 3443 khi đã có chứng chỉ), cài CA của nhóm lên điện thoại, mở `https://<IP-máy-tính>:3443/m/` | có, sau khi điện thoại tin CA; xem [docs/cai-app.md](docs/cai-app.md) |
+| Điện thoại cùng Wi-Fi (APK) | `node tools/dev-all.js` (tự mở HTTPS cổng 3443 khi đã có chứng chỉ), cài APK, nhập `https://<IP-máy-tính>:3443` | có; APK nhúng sẵn CA của nhóm, xem [docs/android.md](docs/android.md) |
 | Máy tính (Edge/Chrome) | mở `http://localhost:3000/` rồi bấm "Cài đặt" ở thanh địa chỉ | có (trang điều hành có manifest và service worker riêng, phạm vi `/`) |
 
 > **Bảo mật:** cổng HTTPS 3443 nghe trên mọi giao diện mạng nên trang đăng nhập mở cho cả mạng LAN. Trước đó hãy đổi mật khẩu 3 tài khoản mặc định bằng `node tools/user.js add <tên> <vai> <mật-khẩu-mới>`, không để mật khẩu mặc định. Cổng HTTP 3000 vẫn chỉ nghe `127.0.0.1` (đặt `HTTPS_PORT=-1` để tắt hẳn HTTPS).

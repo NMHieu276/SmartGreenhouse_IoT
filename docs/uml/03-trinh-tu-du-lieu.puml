@@ -14,7 +14,7 @@ participant "ESP32 firmware" as N
 participant "MQTT broker\n(TLS 8883)" as B
 participant "App server" as App
 database "SQLite + CSV" as DB
-participant "Web / PWA\n(SSE)" as UI
+participant "Web / APK\n(SSE)" as UI
 
 N -> S : đọc nhiệt độ, độ ẩm, mưa
 S --> N : t, h, rain hoặc không phản hồi

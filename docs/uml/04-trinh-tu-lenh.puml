@@ -10,7 +10,7 @@ hide footbox
 autonumber
 
 actor "Người vận hành" as U
-participant "Web / PWA" as UI
+participant "Web / APK" as UI
 participant "App server\nPOST /api/cmd/<dev>" as App
 database "commands + audit" as DB
 participant "MQTT broker" as B
