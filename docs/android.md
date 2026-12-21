@@ -1,6 +1,6 @@
 # App Android (APK)
 
-Thư mục `android/` là một vỏ Android tối giản: một `WebView` mở trang `/m/` của máy chủ, nên đăng nhập, phân quyền, lệnh có ack, bản sao số 3D và xuất dữ liệu giống hệt app web/PWA. Không có thư viện ngoài (chỉ Android Gradle Plugin lúc build).
+Thư mục `android/` là một vỏ Android tối giản: một `WebView` mở trang `/m/` của máy chủ, nên đăng nhập, phân quyền, lệnh có ack, bản sao số 3D và xuất dữ liệu giống hệt app web. Không có thư viện ngoài (chỉ Android Gradle Plugin lúc build).
 
 Điểm riêng của vỏ này:
 - **Tin CA của nhóm sẵn**: lúc build, `mqtt_broker/tls/ca.crt` (công khai) được chép vào `res/raw` và khai báo trong `network_security_config.xml`. Điện thoại không phải cài CA bằng tay. `ca.key` không bao giờ vào APK.

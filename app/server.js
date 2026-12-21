@@ -435,7 +435,7 @@ async function handler(req, res) {
     return fs.createReadStream(path.join(DIR, 'public', 'index.html')).pipe(res);
   }
 
-  // App di động (PWA) nằm ở /m/ - dùng chung API, phiên đăng nhập và quyền với trang điều hành.
+  // App di động (trang /m/ trong APK) nằm ở /m/ - dùng chung API, phiên đăng nhập và quyền với trang điều hành.
   if (url.pathname === '/m') { res.writeHead(302, { Location: '/m/' }); return res.end(); }
   if (url.pathname === '/m/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });

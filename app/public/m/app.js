@@ -1,4 +1,4 @@
-// App di động nhà kính IoT (PWA). Dùng chung máy chủ, đăng nhập, phân quyền, SSE /stream và API lệnh với trang web.
+// App di động nhà kính IoT (trang /m/ trong APK). Dùng chung máy chủ, đăng nhập, phân quyền, SSE /stream và API lệnh với trang web.
 // Mọi lệnh đều đi qua POST /api/cmd/<thiết bị>: máy chủ kiểm quyền và ESP32 phải ack đúng cmd_id mới tính là đã xác nhận.
 import { applyMessage, connectionState, controlAllowed } from '/ui-state.js';
 import { createTwin, PARTS, webglAvailable } from '/twin3d.js';

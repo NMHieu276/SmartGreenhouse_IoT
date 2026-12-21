@@ -1,4 +1,4 @@
-// Kiểm thử app di động (PWA) và mô hình 3D: tệp tồn tại, manifest hợp lệ, service worker không đụng vào API.
+// Kiểm thử trang di động /m/ (trong APK) và mô hình 3D: tệp tồn tại, biểu tượng hợp lệ, bộ nhớ đệm không đụng vào API.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ const PUB = path.join(fileURLToPath(new URL('..', import.meta.url)), 'public');
 const file = (u) => path.join(PUB, ...u.split('/').filter(Boolean));
 const read = (u) => fs.readFileSync(file(u), 'utf8');
 
-test('PWA: manifest hợp lệ và mọi icon, trang khởi động đều tồn tại', () => {
+test('Trang /m/ của APK: biểu tượng và trang khởi động đều tồn tại', () => {
   const m = JSON.parse(read('/m/manifest.webmanifest'));
   assert.equal(m.start_url, '/m/');
   assert.equal(m.scope, '/m/');
@@ -25,7 +25,7 @@ test('PWA: manifest hợp lệ và mọi icon, trang khởi động đều tồn
   assert.equal(png.readUInt32BE(16), 512);
 });
 
-test('PWA: import map trỏ tới Three.js có thật, kèm giấy phép', () => {
+test('3D: import map trỏ tới Three.js có thật, kèm giấy phép', () => {
   for (const page of ['/m/index.html', '/index.html']) {
     const html = read(page);
     const map = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)[1]);
@@ -35,7 +35,7 @@ test('PWA: import map trỏ tới Three.js có thật, kèm giấy phép', () =>
   assert.match(read('/vendor/three/LICENSE'), /MIT License/);
 });
 
-test('PWA: service worker chỉ lưu vỏ giao diện, không bao giờ lưu /api, /stream, đăng nhập', async () => {
+test('Trang /m/: bộ nhớ đệm chỉ lưu vỏ giao diện, không bao giờ lưu /api, /stream, đăng nhập', async () => {
   const src = read('/m/sw.js');
   const listeners = {};
   const store = new Map();
